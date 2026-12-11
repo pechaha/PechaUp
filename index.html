@@ -12,7 +12,7 @@ async function login(){
  try {
   if(!tg?.initData){status.textContent='Открой приложение через кнопку бота в Telegram.';return;}
   status.textContent='Проверка Telegram…';
-  const r=await fetch('https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
+  const r=await fetch('https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/telegram-auth-',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
   if(!r.ok){status.textContent='Ошибка входа HTTP '+r.status+'. Перезапусти приложение или проверь настройки функции.';return;}
   const d=await r.json(); if(!d.success||!d.user||!Number.isSafeInteger(d.balance))throw Error('response');
   $('name').textContent=d.user.first_name||'Пользователь'; $('handle').textContent=d.user.username?'@'+d.user.username:'Telegram ID: '+d.user.id;
