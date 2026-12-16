@@ -823,7 +823,69 @@ async function task(fn){
 $('giftReload').onclick=()=>task(load)
 window.enterShop=()=>{closeTopup();openPage('giftshop');task(load)}
 })();
-</script><section id="profile" class="page"><h1>Профиль</h1><div class="card"><div class="row"><img id="avatar" hidden alt="Аватар"><div><b id="username">Гость</b><p id="handle" class="muted">Открой через Telegram</p></div></div><p id="authStatus" class="muted"></p><div style="padding:14px 0"><b>TON Кошелёк</b><p class="muted" role="status" id="tonStatus">Подключение к TON Connect…</p><div id="tonWallet"></div></div><button class="primary topup" onclick="openTopup()">Пополнить баланс</button><button class="primary" onclick="enterShop()">🎁 Подарки Telegram</button><button class="secondary" onclick="loadProfile();loadCryptoBalance()">Обновить</button></div></section><nav><button data-page="home" class="active" onclick="openPage('home')"><span>⌂</span>Главная</button><button data-page="games" class="" onclick="openPage('games')"><span>🎮</span>Игры</button><button data-page="upgrade" onclick="openUpgrade()"><span>↗</span>Апгрейд</button><button data-page="profile" class="" onclick="openPage('profile')"><span>♙</span>Профиль</button></nav><div id="payOverlay" class="pay-overlay" hidden onclick="if(event.target===this)closeTopup()"><section class="pay-sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle"><h2 id="payTitle">Пополнение баланса</h2><button onclick="enterShop()">⭐ Купить подарок за Stars</button><p class="muted">USDT — добровольная поддержка проекта. Не используются для ставок.</p><button onclick="toastPayment('crypto')" style="background:#248bc5;color:white">Пополнить USDT через CryptoBot</button><div id="donationForm" hidden><label>Сумма USDT <input id="donationAmount" type="number" min="0.05" max="100" step="0.01" value="0.05" style="width:100%;padding:12px"></label><button id="donateCreate" onclick="donation('create')">Создать счёт</button><button onclick="donation('check')">Проверить оплату</button></div><p id="payMessage" class="muted" role="status"></p><button class="pay-close" onclick="closeTopup()">Закрыть</button></section></div><script>
+</script><section id="profile" class="page"><h1>Профиль</h1><div class="card"><div class="row"><img id="avatar" hidden alt="Аватар"><div><b id="username">Гость</b><p id="handle" class="muted">Открой через Telegram</p></div></div><p id="authStatus" class="muted"></p><div style="padding:14px 0"><b>TON Кошелёк</b><p class="muted" role="status" id="tonStatus">Подключение к TON Connect…</p><div id="tonWallet"></div></div><button class="primary topup" onclick="openTopup()">Пополнить баланс</button><button class="primary" id="wdOpen" style="margin-bottom:14px;background:#293752;color:white">Вывести USDT</button>
+<section id="wd" hidden style="padding:14px;background:#101826;border-radius:18px;margin-bottom:16px">
+<style>#wd :is(input,select,button){border:1px solid #42516a;border-radius:12px;padding:12px;color:white;background:#202e47;font-size:16px;margin:5px 0;max-width:100%}#wd input,#wd select{width:100%;box-sizing:border-box}#wd button{margin-right:5px}#wd button:disabled{opacity:.5}#wd article{border-top:1px solid #39465f;padding:12px 0;overflow-wrap:anywhere}#wd p{line-height:1.45}</style>
+<b id="wdSum"></b>
+<p class="muted">Только подтверждённые пополнения USDT. Получатель — твой Telegram ID. Одна активная заявка. Сумма резервируется до выплаты или отказа.</p>
+<select aria-label="Способ вывода" id="wdMethod"><option>CryptoBot</option><option>xRocket</option></select>
+<input id="wdAmount" aria-label="Сумма USDT" inputmode="decimal" placeholder="Сумма в USDT">
+<button id="wdSend" disabled>Подать заявку</button><button id="wdRefresh">Обновить</button>
+<p id="wdNote" role="status"></p><h3 id="wdTitle"></h3><div id="wdList"></div></section>
+<script>
+(()=>{
+const $=k=>document.getElementById('wd'+k)
+let busy=false,uid
+const status={pending:'На проверке',approved:'Одобрено · ожидает перевода',paid:'Выплачено',rejected:'Отклонено'}
+async function call(action='list',args={}){
+ if(busy)return
+ busy=true;$('').inert=true;$('Note').textContent='Загрузка…'
+ try{
+ const initData=window.Telegram?.WebApp?.initData
+ if(!initData)throw Error('Открой через Telegram')
+ const res=await fetch('https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/pecha-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,action,...args}),signal:AbortSignal.timeout(12000)})
+ const d=await res.json()
+ if(d.error)throw Error(d.error)
+ if(!res.ok)throw Error()
+ uid=d.uid
+ $('Sum').textContent='Доступно '+Number(d.balance).toFixed(2)+' USDT · ID '+uid
+ ++cryptoRequest;showCryptoBalance(d.balance)
+ $('Title').textContent=d.admin?'Управление выплатами':'Мои заявки'
+ $('Send').disabled=!d.enabled||d.items.some(i=>i.uid===uid&&['pending','approved'].includes(i.status))
+ $('Note').textContent=!d.enabled?'Приём закрыт':action==='request'?'Заявка отправлена':d.admin?'Одобрение не переводит деньги. Переведи вручную и укажи номер операции.':''
+ $('List').replaceChildren()
+ for(const i of d.items){
+ const row=document.createElement('article')
+ row.textContent=i.amount+' USDT · '+i.method+' · '+status[i.status]
+ const p=document.createElement('p');p.textContent='Telegram ID '+i.uid+' · '+new Date(i.created).toLocaleString('ru-RU');row.append(p)
+ function button(label,key){
+ const b=document.createElement('button');b.textContent=label
+ b.onclick=()=>{
+ const reference=key==='paid'?prompt('Номер выполненного перевода')?.trim():undefined
+ if(key==='paid'&&!reference)return
+ if(confirm(label+' · '+i.amount+' USDT · '+i.method+' · ID '+i.uid+'?'))call(key,{id:i.id,reference})
+ };row.append(b)
+ }
+ if(d.admin&&uid!==i.uid){
+ if(i.status==='pending')button('Одобрить','approve')
+ if(i.status==='approved')button('Отметить выплату','paid')
+ if(['pending','approved'].includes(i.status))button('Отклонить и вернуть резерв','reject')
+ }
+ $('List').append(row)
+ }
+ if(!d.items.length)$('List').textContent='Заявок пока нет'
+ }catch(e){$('Note').textContent=e.name==='Error'&&e.message?e.message:'Обнови список для проверки статуса'}
+ finally{busy=false;$('').inert=false}
+}
+$('Open').onclick=()=>{ $('').hidden=!$('').hidden;if(!$('').hidden)call() }
+$('Refresh').onclick=()=>call()
+$('Send').onclick=()=>{
+ const amount=$('Amount').value.trim().replace(',','.'),method=$('Method').value
+ if(!/^[0-9]{1,10}([.][0-9]{1,2})?$/.test(amount)||+amount<=0){$('Note').textContent='Укажи сумму с точностью до 0,01 USDT';return}
+ if(confirm('Зарезервировать '+amount+' USDT · '+method+' · ID '+uid+'?'))call('request',{amount,method,id:crypto.randomUUID()})
+}
+})()
+</script><button class="primary" onclick="enterShop()">🎁 Подарки Telegram</button><button class="secondary" onclick="loadProfile();loadCryptoBalance()">Обновить</button></div></section><nav><button data-page="home" class="active" onclick="openPage('home')"><span>⌂</span>Главная</button><button data-page="games" class="" onclick="openPage('games')"><span>🎮</span>Игры</button><button data-page="upgrade" onclick="openUpgrade()"><span>↗</span>Апгрейд</button><button data-page="profile" class="" onclick="openPage('profile')"><span>♙</span>Профиль</button></nav><div id="payOverlay" class="pay-overlay" hidden onclick="if(event.target===this)closeTopup()"><section class="pay-sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle"><h2 id="payTitle">Пополнение баланса</h2><button onclick="enterShop()">⭐ Купить подарок за Stars</button><p class="muted">USDT — добровольная поддержка проекта. Не используются для ставок.</p><button onclick="toastPayment('crypto')" style="background:#248bc5;color:white">Пополнить USDT через CryptoBot</button><div id="donationForm" hidden><label>Сумма USDT <input id="donationAmount" type="number" min="0.05" max="100" step="0.01" value="0.05" style="width:100%;padding:12px"></label><button id="donateCreate" onclick="donation('create')">Создать счёт</button><button onclick="donation('check')">Проверить оплату</button></div><p id="payMessage" class="muted" role="status"></p><button class="pay-close" onclick="closeTopup()">Закрыть</button></section></div><script>
 function openTopup(){document.getElementById("payMessage").textContent="";document.getElementById("payOverlay").hidden=false}function closeTopup(){document.getElementById("payOverlay").hidden=true}function toastPayment(method){document.getElementById('donationForm').hidden=method!=='crypto';document.getElementById('payMessage').textContent='USDT не используются в играх.'}
 let donationId=null, donationBusy=false, cryptoRequest=0;
 function showCryptoBalance(value){if(value===null||value===undefined||!Number.isFinite(Number(value))||Number(value)<0)return;document.getElementById('cryptoBalance').textContent=Number(value).toFixed(2)+' USDT'}
