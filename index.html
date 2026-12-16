@@ -239,7 +239,7 @@ body:has(#wheel.active) nav{z-index:4}
 <div class="dial"><svg viewBox="-170 -170 340 340" aria-label="Колесо множителей"><circle r="167" fill="#17161f" stroke="#dfbd78" stroke-width="3"/><g id="wDisk"></g></svg><div class="hub"><span id="wPhase" class="muted">Загрузка</span><strong id="wValue">…</strong></div><div class="pin"></div></div>
 <div class="flex" id="wPast" style="justify-content:center;gap:14px;min-height:20px"></div>
 <div class="card">
-<div class="flex" style="margin-bottom:13px"><b>Один множитель</b><span class="gold" id="wBank"></span></div>
+<div class="flex" style="margin-bottom:13px"><b>Выбери множитель</b><span class="gold" id="wBank"></span></div>
 <div class="flex" id="wPicks"></div>
 <div class="flex" style="margin:12px 0"><input id="wAmount" value="25" inputmode="numeric" maxlength="6" aria-label="Ставка в очках"><button class="back" id="wHalf">½</button><button class="back" id="wDouble">×2</button><button class="back" id="wMax">Макс</button></div>
 <button class="primary" id="wGo" disabled>Подключение…</button>
@@ -250,6 +250,12 @@ body:has(#wheel.active) nav{z-index:4}
 <script>
 (()=>{
 const slots=[2,3,5,2,10,3,2,5,3,2,25,2,3,10,2,3,5,2,3,2]
+const weights={2:225,3:200,5:240,10:180,25:144}
+function pick(random){
+ let ticket=Math.floor(random()*4224)
+ for(let i=0;i<slots.length;i++)if((ticket-=weights[slots[i]])<0)return i
+ throw Error('invalid draw')
+}
 function run(s,now,random,user,b){
  if(s.start&&now>=s.start+5200&&!s.paid){
   const x=slots[s.slot]
@@ -257,29 +263,36 @@ function run(s,now,random,user,b){
   s.history=[x,...s.history].slice(0,6);s.paid=true
  }
  if(!s.start||now>=s.start+9200){
-  s.id=(s.id||0)+1;s.start=now+12000;s.slot=Math.floor(random()*slots.length)
+  s.id=(s.id||0)+1;s.start=now+12000;s.slot=pick(random);s.rules=2
   s.paid=false;s.bets={}
  }
  const id=String(user.id),open=now<s.start
  s.balances[id]??=1000
  let error=''
  if(b.action!=='state'){
-  if(b.round!==s.id||!open||s.bets[id])error='Приём ставки закрыт'
+  if(b.rules!==s.rules)error='Обнови игру для новых правил'
+  else if(b.round!==s.id||!open||s.bets[id])error='Приём ставки закрыт'
   else if(b.action==='reset'&&s.balances[id]===0)s.balances[id]=1000
   else if(b.action==='bet'&&slots.includes(b.x)&&Number.isSafeInteger(b.amount)&&b.amount>=1&&b.amount<=Math.min(100000,s.balances[id])){
    s.balances[id]-=b.amount
    s.bets[id]={name:String(user.first_name||'Игрок').slice(0,22),amount:b.amount,x:b.x}
   }else error='Проверь сумму и множитель'
  }
- return {id:s.id,now,start:s.start,slot:open?null:s.slot,paid:s.paid,bank:s.balances[id],error,history:s.history,players:Object.entries(s.bets).map(([k,p])=>({...p,me:k===id}))}
+ return {rules:s.rules||1,id:s.id,now,start:s.start,slot:open?null:s.slot,paid:s.paid,bank:s.balances[id],error,history:s.history,players:Object.entries(s.bets).map(([k,p])=>({...p,me:k===id}))}
 }
 
 const $=id=>document.getElementById('w'+id),colors={2:'#55dcb5',3:'#78aeff',5:'#c091ff',10:'#ff8974',25:'#ffcd63'}
 const disk=$('Disk'),go=$('Go'),input=$('Amount'),initData=window.Telegram?.WebApp?.initData
 const room={history:[],balances:{}}
 let state,me,anchor,next=0,busy=false,posting=false,choice=2,error='',online=false
+let edgeAngle=-180*weights[slots[0]]/4224
+const centers=[]
 for(let [i,x] of slots.entries()){
- disk.insertAdjacentHTML('beforeend','<g transform="rotate('+i*18+')"><path d="M0 0L-24.87 -157.04A159 159 0 0 1 24.87 -157.04Z" fill="'+colors[x]+'" stroke="#10121b" stroke-width="3"/><text y="-116" text-anchor="middle" fill="#121522" font-size="16" font-weight="900">×'+x+'</text><circle cy="-163" r="2" fill="#fff1b4"/></g>')
+ const half=180*weights[x]/4224
+ centers.push(edgeAngle+half)
+ edgeAngle+=2*half
+ const dx=159*Math.sin(half*Math.PI/180),dy=-159*Math.cos(half*Math.PI/180)
+ disk.insertAdjacentHTML('beforeend','<g transform="rotate('+centers[i]+')"><path d="M0 0L-'+dx+' '+dy+'A159 159 0 0 1 '+dx+' '+dy+'Z" fill="'+colors[x]+'" stroke="#10121b" stroke-width="3"/><text y="-122" text-anchor="middle" fill="#121522" font-size="12" font-weight="900">×'+x+'</text><circle cy="-163" r="2" fill="#fff1b4"/></g>')
 }
 for(let x of Object.keys(colors)){
  let b=document.createElement('button');b.textContent='×'+x;b.className='pick';b.style.setProperty('--tone',colors[x]);b.value=x;b.onclick=()=>{choice=+x;error=''};$('Picks').append(b)
@@ -293,7 +306,7 @@ function rotate(s){
  if(s.slot==null||spinId===s.id)return
  spinId=s.id
  const from=rotation
- rotation=-18*s.slot
+ rotation=-centers[s.slot]
  const end=rotation+1800
  rotor.style.transform='rotate('+rotation+'deg)'
  animation?.cancel()
@@ -326,7 +339,7 @@ function safeDelay(){
 async function request(action='state'){
  if(busy||posting)return
  busy=true
- let t=performance.now(),b={action,initData,x:choice,amount:+input.value,round:state?.id}
+ let t=performance.now(),b={action,initData,rules:2,x:choice,amount:+input.value,round:state?.id}
  try{
  let s
  if(initData){
@@ -350,13 +363,13 @@ function draw(){
  $('Phase').textContent=state.paid?'Выпало':open?'До старта':'Вращение'
  $('Value').textContent=state.paid?'×'+x:open?Math.ceil(-elapsed/1000)+' с':'✦'
  $('Value').style.color=state.paid?colors[x]:'#ffdf9a'
- let locked=!open||!!me||posting||!online
+ let locked=state.rules!==2||!open||!!me||posting||!online
  for(let b of $('Picks').children){b.disabled=locked;b.setAttribute('aria-pressed',+b.value===choice)}
  for(let b of [input,$('Half'),$('Double'),$('Max')])b.disabled=locked
  let valid=+input.value>=1&&+input.value<=Math.min(state.bank,100000)
  go.disabled=locked||(!valid&&state.bank>0)
  go.textContent=posting?'Подтверждение…':me?(state.paid?(me.x===x?'Выигрыш · '+me.amount*x:'Не выпало · −'+me.amount):'Принято · '+me.amount+' на ×'+me.x):!open?'Ставки закрыты':!state.bank?'Вернуть 1 000 очков':valid?'Поставить '+input.value+' на ×'+choice:'Проверь сумму'
- $('Msg').textContent=error||'Шанс ×'+choice+' · '+slots.filter(v=>v===choice).length*5+'%'
+ $('Msg').textContent=error||(state.rules!==2?'Новые правила со следующего раунда':'Шанс ×'+choice+' · '+(15000/176/choice).toFixed(2).replace('.',',')+'% · RTP 85,23%')
 }
 go.onclick=async()=>{
  draw();if(go.disabled)return
