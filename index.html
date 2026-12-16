@@ -403,8 +403,8 @@ function run(s,now,random,user,b){
  if(!s.start||now>=s.stop+4000){
   if(s.start)s.history=[s.limit,...s.history].slice(0,5)
   s.id=(s.id||0)+1;s.start=now+8000;s.bets={}
-  s.limit=Math.max(100,Math.min(3500,Math.ceil(96/(1-random()))))
-  s.rate=.2025;s.rules=5
+  s.limit=Math.max(100,Math.min(3500,Math.ceil(91/(1-random()))))
+  s.rate=.2025;s.rules=6
   s.stop=s.start+Math.ceil(Math.log(s.limit/100)*1000/s.rate)
  }
  const rate=s.rate??.225
@@ -456,8 +456,8 @@ let lastHud='',duration=160, panelKey='', lastMotion=-1
 function show(s){
  if(state?.id!==s.id){lastMotion=-1;$('warning').textContent=''}
  state=s;me=s.players.find(p=>p.me)
- $('crashOdds').textContent=s.rules===5?'До 2× — 48% · до 5× — 19,2% · до 10× — 9,6%. Возможен обрыв на 1,00×. Вывод фиксируется при получении запроса сервером.':'Прежние условия · до 2× — 57,21%'
- $('liveTag').textContent=initData?'● LIVE v5 · № '+s.id:'Локально v5'
+ $('crashOdds').textContent=s.rules===6?'Теоретический RTP 91% до округления. До 2× — 45,5% · до 5× — 18,2% · до 10× — 9,1%. Обрыв на 1,00× — 9%. Вывод фиксируется при получении запроса сервером.':s.rules===5?'До 2× — 48% · до 5× — 19,2% · до 10× — 9,6%. Возможен обрыв на 1,00×. Вывод фиксируется при получении запроса сервером.':'Прежние условия · до 2× — 57,21%'
+ $('liveTag').textContent=initData?'● LIVE v6 · № '+s.id:'Локально v6'
  const key=JSON.stringify([s.id,s.phase,s.bank,s.history,s.players])
  if(key===panelKey)return
  panelKey=key
