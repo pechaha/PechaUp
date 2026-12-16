@@ -429,7 +429,15 @@ let state,me,anchor=0,pending=false,reading=false,next=0,seq=0,applied=0
 const fmt=x=>(x/100).toFixed(2).replace('.',',')+'×'
 function list(root,items){root.replaceChildren(...items)}
 function label(tag,str){let el=document.createElement(tag);el.textContent=str;return el}
-let synced=false, lastSync=0
+let synced=false, lastSync=0, shownMs=0, fromMs=0
+// Smooth the HUD only up to the latest confirmed server timestamp.
+function pollDelay(){
+ if(!initData)return 60
+ if(!synced||state.phase==='end')return 700
+ if(state.start-state.now>1000)return 500
+ return Math.max(70,(me&&!me.out?160:240)-(performance.now()-requestStart))
+}
+let requestStart=0
 function invalidate(){
  synced=false
  applied=++seq
@@ -462,6 +470,7 @@ async function request(action='state'){
  if(pending||read&&reading)return
  if(read)reading=true;else {pending=true;go.disabled=true}
  const id=++seq,t0=performance.now()
+ requestStart=t0
  const b={initData,action,amount:Number(input.value),round:state?.id}
  try{
  let s
@@ -477,13 +486,15 @@ async function request(action='state'){
  const previous=synced&&state?.id===s.id?state.now+received-anchor:s.now
  applied=id
  anchor=received-Math.max(previous-s.now,Math.min(250,(received-t0)/2))
+ const confirmed=Math.max(0,s.now-s.start)
+ fromMs=shownMs=synced&&state?.id===s.id?Math.max(shownMs,confirmed-300):confirmed
  lastSync=received
  synced=true
  show(s)
  if(!read||!s.error&&$('warning').dataset.offline)$('warning').textContent=s.error||''
  delete $('warning').dataset.offline
  }catch(e){if(id>=applied){synced=false;go.textContent='Нет связи';$('factor').textContent='—';$('warning').textContent=e.message;$('warning').dataset.offline='1';go.disabled=true;$('liveTag').textContent='Нет связи'}}
- finally{if(read)reading=false;else pending=false;next=id<applied?0:performance.now()+(initData?(state?.phase!=='end'&&me&&!me.out?350:700):100)}
+ finally{if(read)reading=false;else pending=false;next=id<applied?0:performance.now()+pollDelay()}
 }
 for(const [id,k] of [['half',.5],['twice',2],['allIn',0]])$(id).onclick=()=>input.value=Math.max(1,Math.min(state?.bank||1,100000,k?Math.floor(Number(input.value)*k):Infinity))
 input.oninput=()=>input.value=input.value.replace(/[^0-9]/g,'')
@@ -497,7 +508,10 @@ function tick(){
  return
  }
  let now=state.now+performance.now()-anchor,wait=now<state.start,over=state.phase==='end'
- let elapsed=over?Math.log(state.limit/100)/.225:Math.max(0,now-state.start)/1000
+ const confirmedMs=Math.max(0,state.now-state.start)
+ const progress=Math.min(1,(performance.now()-lastSync)/120)
+ shownMs=fromMs+(confirmedMs-fromMs)*progress
+ let elapsed=over?Math.log(state.limit/100)/.225:shownMs/1000
  let x=over?state.limit:Math.min(3500,Math.floor(Math.exp(elapsed*.225)*100))
  let d=elapsed*65+elapsed*elapsed*48
  $('blocks').setAttribute('patternTransform','translate('+(-d*.085%480)+' 0)')
