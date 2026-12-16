@@ -826,7 +826,53 @@ window.enterShop=()=>{closeTopup();openPage('giftshop');task(load)}
 </script><section class="page" id="admin">
 <style>#admin{padding-bottom:90px}#admin .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#admin .stats div{padding:14px;background:#1a293e;border-radius:16px;color:#bfcee6;font-size:13px}#admin strong{display:block;color:#81f1cd;font-size:22px}#admin #wd article{padding:16px;background:#18253b;border-radius:16px;margin:10px 0}#admin #wd button[data-action=approve],#admin #wd button[data-action=paid]{background:#65e8c2;color:#051f21}#admin #wd button[data-action=reject]{color:#ffabb6}#admin #wd input,#admin #wd select{width:100%}#admin [hidden],#profile [hidden]{display:none!important}</style>
 <button class="secondary" onclick="openPage('profile')">‹ Профиль</button><h2>Заявки на вывод</h2>
-<div id="wdHost"></div></section><section id="profile" class="page"><h1>Профиль</h1><div class="card"><div class="row"><img id="avatar" hidden alt="Аватар"><div><b id="username">Гость</b><p id="handle" class="muted">Открой через Telegram</p></div></div><p id="authStatus" class="muted"></p><div style="padding:14px 0"><b>TON Кошелёк</b><p class="muted" role="status" id="tonStatus">Подключение к TON Connect…</p><div id="tonWallet"></div></div><button class="primary topup" onclick="openTopup()">Пополнить баланс</button><button class="primary" id="wdOpen" style="margin-bottom:14px;background:#293752;color:white">Вывести USDT</button>
+<div id="wdHost"></div></section><section id="profile" class="page"><h1>Профиль</h1><div class="card"><div class="row"><img id="avatar" hidden alt="Аватар"><div><b id="username">Гость</b><p id="handle" class="muted">Открой через Telegram</p></div></div><p id="authStatus" class="muted"></p><style>
+#statement{background:#10182c;border:1px solid #394463;border-radius:18px;padding:14px;margin:12px 0}
+#statement .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#statement strong{display:block;color:#89f4dd;font-size:18px;margin-top:5px;overflow-wrap:anywhere}
+#statement small{display:block;color:#acbddc;font-size:12px}
+#statement summary{cursor:pointer;padding:14px 0 0;font-weight:600}
+#statement article{padding:12px 0;border-bottom:1px solid #33405c;line-height:1.55}
+#statement button{background:#29375a;color:white;font-size:14px;padding:10px 12px;border-radius:10px;margin:8px 4px 0 0}
+#statement button[hidden]{display:none}
+</style>
+<section id="statement"><div class="split"><div><small>Доступно к выводу</small><strong id="stFree">— USDT</strong></div><div><small>В резерве</small><strong id="stHeld">— USDT</strong></div></div>
+<details id="stDetails"><summary>История операций</summary><p class="muted">Резерв уже вычтен из доступной суммы. При отказе он возвращается на баланс.</p><div id="stRows"></div><button hidden id="stPrev">Назад</button><button hidden id="stNext">Дальше</button><button id="stReload">Обновить</button></details><small role="status" id="stMsg"></small></section>
+<script>
+(()=>{
+const el=k=>document.getElementById('st'+k),money=x=>Number(x).toFixed(2)+' USDT'
+let page=0,seq=0
+async function read(p=0){
+ const initData=window.Telegram?.WebApp?.initData
+ if(!initData)return
+ const n=++seq
+ el('Msg').textContent='Загрузка…'
+ try{
+ const res=await fetch('https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/pecha-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,action:'statement',id:p}),signal:AbortSignal.timeout(12000)})
+ const d=await res.json()
+ if(n!==seq)return
+ if(!res.ok||!Array.isArray(d.entries))throw Error()
+ page=p
+ el('Free').textContent=money(d.available)
+ el('Held').textContent=money(d.held)
+ el('Rows').replaceChildren()
+ for(const i of d.entries.slice(0,10)){
+ const row=document.createElement('article'),note=document.createElement('small')
+ const title=i.kind==='deposit'?'Пополнение':({pending:'Заявка на проверке',approved:'Вывод одобрен',rejected:'Отклонено · резерв снят',paid:'Выплачено'})[i.status]
+ row.textContent=title+' · '+money(i.amount)
+ note.textContent=i.method+' · '+(i.kind==='withdrawal'?'Заявка от ':'')+new Date(i.stamp).toLocaleString('ru-RU')
+ row.append(note);el('Rows').append(row)
+ }
+ if(!d.entries.length)el('Rows').textContent='Операций пока нет'
+ el('Prev').hidden=p===0;el('Next').hidden=d.entries.length<=10
+ el('Msg').textContent=''
+ }catch{if(n===seq){el('Msg').textContent='Данные не обновились. Открой историю и нажми «Обновить».';el('Free').textContent=el('Held').textContent='— USDT'}}
+}
+el('Prev').onclick=()=>read(page-1);el('Next').onclick=()=>read(page+1);el('Reload').onclick=()=>read()
+el('Details').ontoggle=()=>{if(el('Details').open)read()}
+window.addEventListener('walletchange',()=>{if(document.getElementById('profile').classList.contains('active'))read()})
+})()
+</script><div style="padding:14px 0"><b>TON Кошелёк</b><p class="muted" role="status" id="tonStatus">Подключение к TON Connect…</p><div id="tonWallet"></div></div><button class="primary topup" onclick="openTopup()">Пополнить баланс</button><button class="primary" id="wdOpen" style="margin-bottom:14px;background:#293752;color:white">Вывести USDT</button>
 <button hidden class="primary" id="wdAdmin" style="background:#83e8d4;color:#071d2b;margin-bottom:12px">Админ-панель</button><div id="wdHome"></div><section id="wd" hidden style="padding:14px;background:#101826;border-radius:18px;margin-bottom:16px">
 <style>#wd :is(input,select,button){border:1px solid #42516a;border-radius:12px;padding:12px;color:white;background:#202e47;font-size:16px;margin:5px 0;max-width:100%}#wd input,#wd select{width:100%;box-sizing:border-box}#wd button{margin-right:5px}#wd button:disabled{opacity:.5}#wd article{border-top:1px solid #39465f;padding:12px 0;overflow-wrap:anywhere}#wd p{line-height:1.45}</style>
 <div id="wdTools" hidden><div class="stats"><div>На проверке<strong id="wdWait"></strong></div><div>К переводу<strong id="wdDue"></strong></div></div>
@@ -889,7 +935,7 @@ async function call(action='list',args={}){
  ++cryptoRequest;showCryptoBalance(d.balance)
  $('Title').textContent=d.admin?'Управление выплатами':'Мои заявки'
  $('Send').disabled=!d.enabled||d.items.some(i=>i.uid===uid&&['pending','approved'].includes(i.status))
- $('Note').textContent=!d.enabled?'Приём закрыт':action==='request'?'Заявка отправлена':adminView?'Одобрение не переводит деньги. Переведи вручную и укажи номер операции.':''
+ $('Note').textContent=!d.enabled?'Приём закрыт':action==='request'?'Заявка отправлена':adminView?'CryptoBot — подтверждение в админ-боте. xRocket — ручной перевод.':''
  $('List').replaceChildren()
  for(const i of d.items){
  if(!adminView&&i.uid!==uid)continue
@@ -904,7 +950,7 @@ async function call(action='list',args={}){
  if(confirm(label+' · '+i.amount+' USDT · '+i.method+' · ID '+i.uid+'?'))call(key,{id:i.id,reference})
  };row.append(b)
  }
- if(adminView&&d.admin&&uid!==i.uid){
+ if(adminView&&d.admin&&uid!==i.uid&&i.method==='CryptoBot'&&['pending','approved'].includes(i.status)){const b=document.createElement('button');b.textContent='Открыть админ-бота';b.onclick=()=>window.Telegram.WebApp.openTelegramLink('https://t.me/pechuppanel283bot?start=start');row.append(b)}else if(adminView&&d.admin&&uid!==i.uid){
  if(i.status==='pending')button('Одобрить','approve')
  if(i.status==='approved')button('Отметить выплату','paid')
  if(['pending','approved'].includes(i.status))button('Отклонить и вернуть резерв','reject')
@@ -927,7 +973,7 @@ $('Send').onclick=()=>{
 </script><button class="primary" onclick="enterShop()">🎁 Подарки Telegram</button><button class="secondary" onclick="loadProfile();loadCryptoBalance()">Обновить</button></div></section><nav><button data-page="home" class="active" onclick="openPage('home')"><span>⌂</span>Главная</button><button data-page="games" class="" onclick="openPage('games')"><span>🎮</span>Игры</button><button data-page="upgrade" onclick="openUpgrade()"><span>↗</span>Апгрейд</button><button data-page="profile" class="" onclick="openPage('profile')"><span>♙</span>Профиль</button></nav><div id="payOverlay" class="pay-overlay" hidden onclick="if(event.target===this)closeTopup()"><section class="pay-sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle"><h2 id="payTitle">Пополнение баланса</h2><button onclick="enterShop()">⭐ Купить подарок за Stars</button><p class="muted">USDT — добровольная поддержка проекта. Не используются для ставок.</p><button onclick="toastPayment('crypto')" style="background:#248bc5;color:white">Пополнить USDT через CryptoBot</button><div id="donationForm" hidden><label>Сумма USDT <input id="donationAmount" type="number" min="0.05" max="100" step="0.01" value="0.05" style="width:100%;padding:12px"></label><button id="donateCreate" onclick="donation('create')">Создать счёт</button><button onclick="donation('check')">Проверить оплату</button></div><p id="payMessage" class="muted" role="status"></p><button class="pay-close" onclick="closeTopup()">Закрыть</button></section></div><script>
 function openTopup(){document.getElementById("payMessage").textContent="";document.getElementById("payOverlay").hidden=false}function closeTopup(){document.getElementById("payOverlay").hidden=true}function toastPayment(method){document.getElementById('donationForm').hidden=method!=='crypto';document.getElementById('payMessage').textContent='USDT не используются в играх.'}
 let donationId=null, donationBusy=false, cryptoRequest=0;
-function showCryptoBalance(value){if(value===null||value===undefined||!Number.isFinite(Number(value))||Number(value)<0)return;document.getElementById('cryptoBalance').textContent=Number(value).toFixed(2)+' USDT'}
+function showCryptoBalance(value){if(value===null||value===undefined||!Number.isFinite(Number(value))||Number(value)<0)return;document.getElementById('cryptoBalance').textContent=Number(value).toFixed(2)+' USDT';window.dispatchEvent(new Event('walletchange'))}
 async function loadCryptoBalance(){const initData=window.Telegram?.WebApp?.initData;if(!initData)return;const seq=++cryptoRequest;try{const r=await fetch('https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/pechaup-donations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'balance',initData})});const d=await r.json();if(!r.ok||!d.ok)throw Error('Balance unavailable');if(seq===cryptoRequest)showCryptoBalance(d.balance)}catch(e){if(seq===cryptoRequest)document.getElementById('cryptoBalance').textContent='Недоступен'}}
 function pendingKey(){return 'pechaup_pending_'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')}
 try{donationId=localStorage.getItem(pendingKey())}catch{}
