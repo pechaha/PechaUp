@@ -347,20 +347,38 @@ body:has(#crash.active) nav{z-index:5}
 #crash .muted{color:#a1acc3;font-size:13px}
 #crash #results{margin:8px 0;justify-content:center}
 #crash #results span{background:#222937;color:#ffc576}
-#crash #liveTag{font-size:11px;color:#75eacd}
+#crash #liveTag{font:600 11px system-ui;color:#73eeca}
+#crash.active{background:#090f18;color:#f2f6ff}
+#crash .track{border-radius:18px;margin:0;isolation:isolate;contain:paint}
+#crash .hud{inset:5% 0 auto}
+#crash #raceState{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#cbd9ef}
+#crash strong{font-size:clamp(38px,13vw,60px)}
+#crash .panel{background:#111c2c;border:1px solid #203249;border-radius:20px;margin-top:8px}
+#crash .money button{background:#203248;color:#dfebff;font-size:15px}
+#crash #accelerate{background:#72dbff;color:#081627;font-weight:800;min-height:54px}
+#crash #accelerate.running{background:#58ebbb}
+#crash #accelerate:disabled{background:#243448;color:#b5c3d6;opacity:1}
+#crash #points{color:#69e8c5;font-variant-numeric:tabular-nums}
+#crash #results span{flex:1;text-align:center;padding:6px 2px;background:#18273a;color:#a6e3ff;font-weight:700}
+#crash #warning{color:#ffad98}
+#crash details{margin-top:10px;font-size:12px;color:#a4b7ce}
+#crash summary{cursor:pointer}
+#crash .strip:first-of-type{margin:5px 0 12px}
+#crash .player{font-size:14px}
+#crash .track svg{overflow:hidden}
 </style>
 <div class="strip"><b style="font-size:23px">Краш</b><span id="liveTag">Подключение…</span><span style="font-size:12px;color:#eac789">E 63 S &nbsp; / &nbsp; AMG</span></div>
 <div class="track">
 <svg viewBox="0 0 400 320" aria-label="Mercedes-AMG E 63 S на ночной трассе">
 <defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101626"/><stop offset=".44" stop-color="#4f405e"/><stop offset=".67" stop-color="#f19a62"/><stop offset=".74" stop-color="#231c2e"/></linearGradient>
-<linearGradient id="paint" x2="0" y2="1"><stop stop-color="#fff3cd"/><stop offset=".12" stop-color="#53566b"/><stop offset=".46" stop-color="#252837"/><stop offset=".50" stop-color="#d9ba94"/><stop offset=".57" stop-color="#65657a"/><stop offset=".73" stop-color="#343344"/><stop offset=".88" stop-color="#171825"/><stop offset=".96" stop-color="#87879a"/><stop offset="1" stop-color="#131522"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101626"/><stop offset=".44" stop-color="#263562"/><stop offset=".67" stop-color="#ec7891"/><stop offset=".74" stop-color="#231c2e"/></linearGradient>
+<linearGradient id="paint" x2="0" y2="1"><stop stop-color="#fff3cd"/><stop offset=".12" stop-color="#6382a2"/><stop offset=".46" stop-color="#14263c"/><stop offset=".50" stop-color="#a7dafa"/><stop offset=".57" stop-color="#4680a8"/><stop offset=".73" stop-color="#183653"/><stop offset=".88" stop-color="#171825"/><stop offset=".96" stop-color="#87879a"/><stop offset="1" stop-color="#131522"/></linearGradient>
 <linearGradient id="beam"><stop stop-color="#dffaff" stop-opacity=".85"/><stop offset="1" stop-color="#bdebff" stop-opacity="0"/></linearGradient>
 <pattern id="blocks" width="480" height="215" patternUnits="userSpaceOnUse"><g id="skyline"/></pattern>
 <g id="rim"><circle r="23" fill="#080a10" stroke="#131722" stroke-width="2"/><circle r="17" fill="#191922" stroke="#aaa8b2" stroke-width="1.5"/><path d="M-14 -7L-10 -7V7H-14Z" fill="#ed813e"/><g id="spokes"/><circle r="4" fill="#070915" stroke="#aaa"/></g>
 </defs>
 <path fill="url(#sky)" d="M0 0H400V320H0Z"/>
-<circle cx="298" cy="148" r="36" fill="#ffcc8a"/>
+<circle cx="298" cy="148" r="36" fill="#ffd7b8"/>
 <path id="cityLayer" d="M0 0H880V215H0Z" fill="url(#blocks)"/>
 <path fill="#191a26" d="M0 203H400V320H0Z"/>
 <path stroke="#967866" stroke-width="4" d="M0 207H400M0 219H400"/>
@@ -371,7 +389,7 @@ body:has(#crash.active) nav{z-index:5}
 <ellipse cx="153" cy="116" rx="157" ry="9" fill="#080910"/>
 <path fill="url(#beam)" d="M293 72L432 63V113L293 78Z"/>
 <path fill="#ff423e" d="M17 70L-168 71L17 74Z"/>
-<path d="M2 91L8 62L41 58L93 30Q105 25 153 26Q184 25 232 58L280 65Q302 68 307 84L310 108L278 110Q276 77 251 77Q226 77 224 111H86Q82 77 58 77Q34 77 31 109L4 104Z" fill="url(#paint)" stroke="#0a0b12" stroke-width="2"/>
+<path d="M2 91L5 76L7 63L41 57Q59 46 92 30Q110 24 153 26Q181 24 229 57Q255 59 282 65Q302 68 307 84L310 108L278 110Q276 77 251 77Q226 77 224 111H86Q82 77 58 77Q34 77 31 109L4 104Z" fill="url(#paint)" stroke="#0a0b12" stroke-width="2"/>
 <path d="M57 58L99 33Q116 29 164 32Q180 33 220 60Z" fill="#101426" stroke="#b0a698" stroke-width="2"/>
 <path d="M70 56L100 36L131 34L104 57ZM147 34L166 35L177 39L160 57H139Z" fill="#36384e"/>
 <path d="M133 31L129 59M94 37L89 58" stroke="#10111b" stroke-width="6"/>
@@ -382,13 +400,19 @@ body:has(#crash.active) nav{z-index:5}
 <path d="M274 70L301 74L303 81H285Z" fill="#ecffff" stroke="#b6eaff" stroke-width="2"/>
 <path fill="#080b13" d="M281 90L302 88L305 103H279ZM302 79L308 82L310 97L304 93Z"/>
 <path d="M284 93H301M282 97H302M281 101H303" stroke="#505361"/>
+<path d="M12 63L49 60 193 62 273 68M86 78L224 74" fill="none" stroke="#d3edff" opacity=".52"/>
+<path d="M88 104L214 104 223 97 91 101Z" fill="#060e1a"/>
+<path d="M89 96L217 89 222 94 93 98Z" fill="#a2c3dd" opacity=".32"/>
+<path d="M239 66L267 69 271 72 242 69Z" fill="#d2ebff"/>
+<path d="M53 57Q114 3 182 34L222 57" fill="none" stroke="#dce8f7" opacity=".5"/>
+<path d="M26 76L-75 81L-65 76Z" fill="#ff345a" opacity=".44"/>
 <g transform="translate(58 102)"><use href="#rim" id="backTire"/></g><g transform="translate(251 102)"><use href="#rim" id="frontTire"/></g>
 </g></svg>
 <div class="hud"><span id="raceState" role="status">На старте</span><strong id="factor">1,00×</strong></div></div>
-<div class="panel"><div class="strip" style="margin:0"><b>Ставка</b><span class="gold" id="points"></span></div>
+<div id="results"></div><div class="panel"><div class="strip" style="margin:0"><b>Ставка</b><span class="gold" id="points"></span></div>
 <div class="money"><input id="amount" aria-label="Ставка в очках" inputmode="numeric" maxlength="6" value="25"><button id="half">½</button><button id="twice">×2</button><button id="allIn">Макс</button></div>
-<button id="accelerate" disabled>Подключение…</button><div id="warning" role="status" class="muted"></div><div id="crashOdds" class="muted" style="margin-top:8px"></div></div>
-<div id="results"></div>
+<button id="accelerate" disabled>Подключение…</button><div id="warning" role="status" class="muted"></div><details><summary>RTP 91% · Обрыв на 1,00× — 9% · Правила</summary><div id="crashOdds" class="muted" style="margin-top:8px"></div></details></div>
+
 <div class="strip"><b id="count">Игроки</b><span class="muted">без денег</span></div>
 <div class="player muted"><b>Игрок</b><span>Ставка</span><span>Вывод</span></div><div id="players"></div>
 <script>
@@ -427,37 +451,19 @@ function run(s,now,random,user,b){
  players:Object.entries(s.bets).map(([k,v])=>({...v,me:k===id}))}
 }
 const input=$('amount'),initData=window.Telegram?.WebApp?.initData,local={history:[],balances:{}}
-let state,me,anchor=0,pending=false,reading=false,next=0,seq=0,applied=0
+let state,me,channel,active=false,epoch=0,mode='',next=0,retry=0,reading=false,pending=false
+let received=-Infinity,started=0,shown=0,road=0,lastMotion=-1,lastCity=-1,lastHud='',panelKey='',confirmed=0
+const url='https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/e63-live'
+const clock=()=>performance.now()
 const fmt=x=>(x/100).toFixed(2).replace('.',',')+'×'
 function list(root,items){root.replaceChildren(...items)}
 function label(tag,str){let el=document.createElement(tag);el.textContent=str;return el}
-let synced=false, lastSync=0, shownMs=0, fromMs=0
-// Smooth the HUD only up to the latest confirmed server timestamp.
-function pollDelay(){
- if(!initData)return 60
- if(!synced||state.phase==='end')return 700
- if(state.start-state.now>1000)return 500
- return Math.max(25,(me&&!me.out?160:240)-(performance.now()-requestStart))
-}
-let requestStart=0
-function invalidate(){
- lastHud=''
- synced=false
- applied=++seq
- next=0
- go.disabled=true
- go.textContent='Синхронизация…'
- $('raceState').textContent='Обновление…'
- $('factor').textContent='—'
-}
-document.addEventListener('visibilitychange',invalidate)
-window.addEventListener('pageshow',invalidate)
-let lastHud='',lastCity=-1,duration=160, panelKey='', lastMotion=-1
+
 function show(s){
  if(state?.id!==s.id){lastMotion=-1;$('warning').textContent=''}
  state=s;me=s.players.find(p=>p.me)
  $('crashOdds').textContent=s.rules===6?'Теоретический RTP 91% до округления. До 2× — 45,5% · до 5× — 18,2% · до 10× — 9,1%. Обрыв на 1,00× — 9%. Вывод фиксируется при получении запроса сервером.':s.rules===5?'До 2× — 48% · до 5× — 19,2% · до 10× — 9,6%. Возможен обрыв на 1,00×. Вывод фиксируется при получении запроса сервером.':'Прежние условия · до 2× — 57,21%'
- $('liveTag').textContent=initData?'● LIVE v7 · № '+s.id:'Локально v7'
+ $('liveTag').textContent=initData?'● '+(mode==='ws'?'LIVE':'HTTPS')+' v8 · № '+s.id:'Локально v8'
  const key=JSON.stringify([s.id,s.phase,s.bank,s.history,s.players])
  if(key===panelKey)return
  panelKey=key
@@ -473,59 +479,110 @@ function show(s){
  })
  list($('players'),rows.length?rows:[label('p','Ставок пока нет')])
 }
-async function request(action='state'){
- const read=action==='state'
- if(pending||read&&reading)return
- if(read)reading=true;else {pending=true;lastHud='';go.disabled=true}
- const id=++seq,t0=performance.now()
- requestStart=t0
- const b={initData,action,rateAware:true,amount:Number(input.value),round:state?.id}
- try{
- let s
- if(!initData)s=run(local,Date.now(),Math.random,{id:1,first_name:'Вы'},b)
- else{
- let r=await fetch('https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/e63-live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(5500)})
- if(!r.ok)throw Error(r.status===401?'Перезапусти приложение в Telegram':'Нет связи с сервером')
- s=await r.json()
+
+function pause(message){
+ lastHud=''
+ go.disabled=true
+ go.textContent=message
+ $('factor').textContent='—'
+ $('raceState').textContent='Синхронизация'
+ $('liveTag').textContent=message
+}
+function reset(){
+ ++epoch
+ if(channel){const old=channel;channel=null;old.close()}
+ received=-Infinity
+ reading=pending=false
+ next=0
+ pause('Подключение…')
+}
+function accept(s,ack=false){
+ const t=clock(),fresh=received===-Infinity,changed=state?.id!==s.id
+ if(!changed&&state.phase==='run'&&s.phase==='wait'){if(!ack)return;s={...s,phase:'run'}}
+ if(!changed&&state.phase==='end'&&s.phase!=='end'){if(!ack)return;s={...s,phase:'end',limit:state.limit}}
+ if(state&&s.id<state.id)return
+ if(changed||fresh){
+  shown=road=Math.max(changed?0:shown,s.now-s.start)
+  confirmed=shown
+  lastHud=''
  }
- if(id<applied)return
- const received=performance.now()
- if(state && (s.id<state.id || (s.id===state.id && s.now<state.now)))return
- const previous=synced&&state?.id===s.id?state.now+received-anchor:s.now
- applied=id
- anchor=received-Math.max(previous-s.now,Math.min(250,(received-t0)/2))
- const confirmed=Math.max(0,s.now-s.start)
- const same=synced&&state?.id===s.id
- const interval=received-lastSync
- duration=same&&state.phase==='run'?Math.min(650,Math.max(55,interval)):initData?160:65
- fromMs=shownMs=same?Math.max(shownMs,confirmed-650):confirmed
- lastSync=received
- synced=true
- show(s)
- if(!read||!s.error&&$('warning').dataset.offline)$('warning').textContent=s.error||''
- delete $('warning').dataset.offline
- }catch(e){if(id>=applied){synced=false;lastHud='';go.textContent='Нет связи';$('factor').textContent='—';$('warning').textContent=e.message;$('warning').dataset.offline='1';go.disabled=true;$('liveTag').textContent='Нет связи'}}
- finally{if(read)reading=false;else pending=false;next=id<applied?0:performance.now()+pollDelay()}
+ if(ack){pending=false;$('warning').textContent=s.error||'';lastHud=''}
+ confirmed=Math.max(confirmed,s.now-(s.start??state.start))
+ received=t
+ if(s.players)show(s)
+ else if(state.phase!==s.phase)show({...state,...s})
+ else state.now=s.now
+}
+function fallback(){
+ if(!active)return
+ const uncertain=pending
+ reset()
+ if(uncertain)$('warning').textContent='Проверяем результат действия…'
+ mode='http'
+ retry=clock()+15000
+ http()
+}
+function connect(){
+ reset()
+ mode='ws'
+ const token=epoch
+ started=clock()
+ try{
+  const ws=channel=new WebSocket(url.replace('https:','wss:'))
+  ws.onopen=()=>{if(token===epoch)ws.send(JSON.stringify({action:'hello',initData}))}
+  ws.onmessage=e=>{
+   if(token!==epoch)return
+   try{
+    const msg=JSON.parse(e.data)
+    if(msg.view)accept(msg.view,msg.ack)
+    else if(msg.id===state?.id)accept(msg)
+   }catch{fallback()}
+  }
+  ws.onerror=ws.onclose=()=>{if(epoch===token)fallback()}
+ }catch{fallback()}
+}
+async function http(command={action:'state'}){
+ const token=epoch,read=command.action==='state'
+ if(read)reading=true
+ try{
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...command,initData,rateAware:true}),signal:AbortSignal.timeout(5000)})
+  if(!r.ok)throw Error(r.status===401?'Перезапусти PechaUp в Telegram':'Нет связи')
+  const s=await r.json()
+  if(epoch!==token||read&&pending)return
+  if(s.id===state?.id&&s.now<state.now&&read)return
+  if(received===-Infinity)$('warning').textContent=''
+  accept(s,!read)
+ }catch(e){
+  if(epoch===token&&(!read||!pending)){
+   pending=false;received=-Infinity;pause(e.message)
+  }
+ }finally{
+  if(epoch===token){
+   if(read)reading=false
+   next=clock()+(received===-Infinity?1200:state.phase==='run'?50:260)
+  }
+ }
+}
+function offline(command={action:'state'}){
+ accept(run(local,Date.now(),Math.random,{id:1,first_name:'Вы'},command),command.action!=='state')
+ next=clock()+45
 }
 for(const [id,k] of [['half',.5],['twice',2],['allIn',0]])$(id).onclick=()=>input.value=Math.max(1,Math.min(state?.bank||1,100000,k?Math.floor(Number(input.value)*k):Infinity))
 input.oninput=()=>input.value=input.value.replace(/[^0-9]/g,'')
-function tick(){
- if(!state||!synced)return
- if(performance.now()-lastSync>1800){
- lastHud=''
- go.disabled=true
- go.textContent='Синхронизация…'
- $('factor').textContent='—'
- $('raceState').textContent='Обновление…'
- return
+
+function render(t,dt){
+ if(!state||received===-Infinity)return
+ const age=t-received
+ if(age>1450){if(lastHud)pause('Обновление…');return}
+ const wait=state.phase==='wait',over=state.phase==='end'
+ const now=Math.min(state.start-1,state.now+age)
+ if(!wait&&!over){
+  const gap=confirmed-shown
+  shown=Math.min(confirmed,shown+dt*Math.min(2.5,Math.max(.35,gap/(mode==='http'?180:75))))
+  road+=dt
  }
- let now=state.now+performance.now()-anchor,wait=now<state.start,over=state.phase==='end'
- const confirmedMs=Math.max(0,state.now-state.start)
- const progress=Math.min(1,(performance.now()-lastSync)/duration)
- shownMs=fromMs+(confirmedMs-fromMs)*progress
- // The scenery can move continuously. Only confirmed time drives the payout display.
- const elapsed=over?Math.max(lastMotion,0):Math.max(0,now-state.start)/1000
- let x=over?state.limit:Math.min(state.currentX??3499,Math.floor(Math.exp(Math.min(shownMs,confirmedMs)*(state.rate??.225)/1000)*100))
+ const x=over?state.limit:Math.min(3499,Math.floor(Math.exp(shown*(state.rate??.2025)/1000)*100))
+ const elapsed=road/1000
  if(elapsed!==lastMotion){
  lastMotion=elapsed
  let d=elapsed*65+elapsed*elapsed*48
@@ -539,33 +596,62 @@ function tick(){
  $('benz').setAttribute('transform','translate('+(24+96*(1-Math.exp(-elapsed*.24)))+' 164) scale(.86)')
  for(let id of ['frontTire','backTire'])$(id).setAttribute('transform','rotate('+d*2.9%360+')')
  }
- const hud=[wait?Math.ceil((state.start-now)/1000):x,wait,over,pending,me?.out,me?.amount,state.bank,input.value,state.id,synced].join('|')
- if(hud===lastHud&&!$('warning').dataset.offline)return
+
+ const hud=[wait?Math.ceil((state.start-now)/1000):x,wait,over,pending,me?.out,me?.amount,state.bank,input.value,state.id,mode].join('|')
+ if(hud===lastHud)return
  lastHud=hud
  $('factor').style.color=over?'#ff846e':'white'
  $('factor').textContent=wait?Math.ceil((state.start-now)/1000)+' с':fmt(x)
  $('raceState').textContent=over?'Краш':wait?'До старта':'Разгон'
  const take=me&&!me.out&&!wait&&!over,reset=!me&&!state.bank
  const valid=Number.isSafeInteger(Number(input.value))&&Number(input.value)>0&&Number(input.value)<=Math.min(state.bank,100000)
- go.disabled=pending||!!$('warning').dataset.offline||!(take||reset||wait&&!me&&valid)
+ go.disabled=pending||!(take||reset||wait&&!me&&valid)
  go.classList.toggle('running',!!take)
  go.textContent=pending?'Подтверждение…':me?.out?'Забрано · '+Math.floor(me.amount*me.out/100):take?'Забрать · '+Math.floor(me.amount*x/100):reset?'Вернуть 1 000 очков':over||!wait?'Следующий раунд':me?'Ставка принята':valid?'Поставить · '+input.value:'Проверь сумму'
  go.dataset.action=take?'take':reset?'reset':'bet'
  for(const el of [input,$('half'),$('twice'),$('allIn')])el.disabled=!!me||pending
 }
+
 go.onclick=()=>{
- const action=go.dataset.action,round=state?.id
- tick()
- if(!go.disabled&&action===go.dataset.action&&round===state?.id)request(action)
+ const t=clock()
+ if(go.disabled||pending||!active||t-received>1450)return
+ const command={round:state.id,action:go.dataset.action,amount:Number(input.value)}
+ pending=true;started=t;go.disabled=true;lastHud=''
+ if(mode==='local')offline(command)
+ else if(mode==='http')http(command)
+ else try{
+  if(channel.readyState!==1)throw Error()
+  channel.send(JSON.stringify(command))
+ }catch{fallback()}
 }
-function loop(){
- if($('crash').classList.contains('active')&&!document.hidden){
- if(!reading&&!pending&&performance.now()>=next)request()
- tick()
- }else if(synced||!go.disabled)invalidate()
- requestAnimationFrame(loop)
+let last=0
+function frame(){
+ const t=clock(),dt=Math.max(0,Math.min(50,t-last))
+ last=t
+ if(active){
+  if(mode==='local'&&t>=next)offline()
+  if(mode==='ws'&&((received===-Infinity||pending)&&t-started>4200||received!==-Infinity&&t-received>2400))fallback()
+  if(mode==='http'&&!pending&&!reading){
+   if(t>retry&&(state?.phase==='end'||received===-Infinity))connect()
+   else if(t>=next)http()
+  }
+  render(t,dt)
+ }
+ requestAnimationFrame(frame)
 }
-loop()
+function visibility(){
+ const visible=$('crash').classList.contains('active')&&!document.hidden
+ if(active===visible)return
+ active=visible
+ if(!active){reset();return}
+ if(initData)connect()
+ else{mode='local';offline()}
+}
+new MutationObserver(visibility).observe($('crash'),{attributes:true,attributeFilter:['class']})
+document.addEventListener('visibilitychange',visibility)
+window.addEventListener('pageshow',visibility)
+visibility()
+frame()
 })();
 </script></section><section class="page" id="giftshop">
 <style>
