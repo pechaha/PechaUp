@@ -41,6 +41,14 @@ body:has(#upgrade.active) nav{z-index:5}
 #arcade .options{display:flex;gap:8px;margin:12px 0}
 #arcade .options button{flex:1;padding:10px}
 #arcade .options button[aria-pressed=false]{background:#27283a;color:#bcc2da}
+#arcade .board{position:relative;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 5%,#353065,#101327 75%)}
+#tiles{padding:10px}
+.orb{position:absolute;top:0;left:0;width:3.89%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 26%,white,#ffe997 23%,#ff962d 70%);box-shadow:0 0 12px #ffae46;will-change:transform;pointer-events:none}
+#arcade .options button{border-radius:13px;font-size:13px;padding:12px 3px}
+#arcade .options button[aria-pressed=true]{background:linear-gradient(120deg,#79ffe2,#87bcff);color:#071325}
+#arcade button,#wheel button{touch-action:manipulation}
+#arcade canvas{background:linear-gradient(transparent 85%,#090e22)}
+
 </style>
 <div class="line"><button class="secondary" onclick="openPage('games')">‹ Игры</button><b id="aBank" class="gold"></b></div>
 <h2 id="aTitle"></h2>
@@ -55,24 +63,38 @@ body:has(#upgrade.active) nav{z-index:5}
 (()=>{
 const el=id=>document.getElementById(id),play=el('aPlay'),info=el('aInfo'),tiles=el('tiles'),cv=el('fall'),ctx=cv.getContext('2d')
 ctx.scale(2,2)
-const prizes=[18,6,2,1,.5,.3,.5,1,2,6,18]
+let prizes=[18,6,2,1,.5,.3,.5,1,2,6,18]
+const levels=[[8,4,2,.9,.7,.3],[18,6,2,1,.5,.3],[42,9,2.2,1,.2,.3]]
+let level=1
+const orb=document.createElement('i')
+orb.className='orb'
+cv.parentElement.append(orb)
+function selectLevel(i){
+ level=i
+ const half=levels[i]
+ prizes=half.concat(half.slice(0,5).reverse())
+ info.textContent='От 0,3× до '+half[0]+'×'
+ draw(180,14);refresh()
+}
 let mode,bank=1000,active=false,n=3,bombs,seen,gain=0
 function refresh(){
  el('aBank').textContent=bank+' очков'
  play.disabled=active&&(mode==='drop'||!seen.size)
  play.textContent=active?(mode==='drop'?'Шар в движении':'Забрать '+Math.floor(gain+1e-6)+' очков'):bank<10?'Вернуть 1 000 очков':mode==='drop'?'Бросить шар · 10':'Начать · 10'
- for(const b of el('aOptions').children){b.disabled=active;b.setAttribute('aria-pressed',+b.value===n)}
+ for(const b of el('aOptions').children){b.disabled=active;b.setAttribute('aria-pressed',+b.value===(mode==='drop'?level:n))}
 }
+function move(x,y){orb.style.transform='translate3d('+((x-7)*100/14)+'%,'+((y-7)*100/14)+'%,0)'}
 function draw(x,y,hit=-1){
+ move(x,y)
  ctx.clearRect(0,0,360,312)
  function dot(a,b,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fill()}
- for(let i=0;i<10;i++)for(let j=0;j<=i;j++)dot(180+(j-i/2)*31,32+i*24,3.8,'#c7cbf3')
+ for(let i=0;i<10;i++)for(let j=0;j<=i;j++)dot(180+(j-i/2)*31,32+i*24,3.4,i%2?'#a1a7ef':'#dbedff')
  prizes.forEach((v,i)=>{
  let a=180+(i-5)*31
  ctx.fillStyle=i===hit?'#fff':v>=6?'#ffa375':v>=1?'#79e5c4':'#9fa9ec'
- ctx.fillRect(a-14,276,28,28);ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle='#111527';ctx.fillText(v+'×',a,294)
+ ctx.beginPath();if(ctx.roundRect)ctx.roundRect(a-14,276,28,28,6);else ctx.rect(a-14,276,28,28);ctx.fill();ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#111527';ctx.fillText(v+'×',a,294)
  })
- ctx.shadowColor='#ffc258';ctx.shadowBlur=18;dot(x,y,7,'#ffcb62');ctx.shadowBlur=0;dot(x-2,y-2,2,'white')
+
 }
 function drop(){
  let path=[180],bin=0
@@ -80,7 +102,7 @@ function drop(){
  let start=performance.now()
  function animate(t){
  let f=Math.max(0,(t-start)/250),i=Math.min(9,Math.floor(f)),u=Math.min(1,f-i)
- if(f<10){draw(path[i]+(path[i+1]-path[i])*u,21+24*i+24*u-52*u*(1-u));requestAnimationFrame(animate);return}
+ if(f<10){move(path[i]+(path[i+1]-path[i])*u,21+24*i+24*u-52*u*(1-u));requestAnimationFrame(animate);return}
  let win=Math.round(prizes[bin]*10);bank+=win;active=false;draw(path[10],264,bin);info.textContent=prizes[bin]+'× · начислено '+win+' очков';refresh()
  }
  requestAnimationFrame(animate)
@@ -177,10 +199,16 @@ window.startArcade=m=>{
  if(!active){
  mode=m;let mine=m==='mines'
  el('aTitle').textContent=mine?'Мины':'Plinko'
- el('aRule').textContent=mine?'Открывай кристаллы и забери очки до попадания на мину.':'Шар пройдёт 10 рядов. Приз зависит от сектора внизу.'
+ el('aRule').textContent=mine?'Открывай кристаллы и забери очки до попадания на мину.':'Выбери уровень риска'
  cv.style.display=mine?'none':'block';tiles.style.display=mine?'grid':'none'
  el('aOptions').replaceChildren();info.textContent=mine?'Выбери количество мин':'Множители от 0,3× до 18×'
- if(mine){grid();for(let x of [3,5,8]){let b=document.createElement('button');b.value=x;b.textContent=x+(x===3?' мины':' мин');b.onclick=()=>{n=x;refresh()};el('aOptions').append(b)}}else draw(180,14)
+ if(mine){grid();for(let x of [3,5,8]){let b=document.createElement('button');b.value=x;b.textContent=x+(x===3?' мины':' мин');b.onclick=()=>{n=x;refresh()};el('aOptions').append(b)}}else{
+ ['Низкий','Средний','Высокий'].forEach((name,i)=>{
+ const b=document.createElement('button');b.value=i;b.textContent=name;b.onclick=()=>selectLevel(i);el('aOptions').append(b)
+ })
+ selectLevel(level)
+ }
+ orb.hidden=mine
  refresh()
  }
  openPage('arcade')
@@ -191,8 +219,8 @@ window.startArcade=m=>{
 #wheel{font:15px system-ui;color:#faf8ee;text-align:center}
 #wheel .flex{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #wheel .back{background:#292621;color:#ffdb97;padding:10px}
-#wheel .dial{width:min(100%,40vh,375px);position:relative;margin:12px auto;filter:drop-shadow(0 5px 16px #0007)}
-#wheel svg{width:100%;display:block}
+#wheel .dial{width:min(100%,40vh,375px);position:relative;margin:12px auto;}
+#wheel svg{width:100%;display:block}#wheel svg{will-change:transform;transform-origin:center}#wheel .hub{box-shadow:0 0 0 4px #151625,0 0 0 6px #f4cd80} 
 #wheel .hub{position:absolute;inset:30%;border-radius:100%;background:radial-gradient(at top,#373444,#12111a 76%);border:3px solid #e0b873;display:grid;align-content:center;box-shadow:0 0 0 5px #0e1019,0 4px 13px black}
 #wheel .hub strong{font-size:clamp(23px,7vw,34px)}
 #wheel .pin{position:absolute;top:-2%;left:46%;width:8%;height:13%;background:linear-gradient(90deg,#f3ae48,#fff4c2,#eaa43d);clip-path:polygon(0 0,100% 0,100% 32%,50% 100%,0 32%)}
@@ -259,9 +287,29 @@ for(let x of Object.keys(colors)){
 input.oninput=()=>{input.value=input.value.replace(/\D/g,'');error=''}
 for(let [k,m] of [['Half',.5],['Double',2],['Max',0]])$(k).onclick=()=>{input.value=Math.max(1,Math.min(state.bank,100000,m?Math.floor(+input.value*m):Infinity));error=''}
 function label(v,c){let e=document.createElement('span');e.textContent=v;if(c)e.style.color=c;return e}
+let listKey='',uiKey='',rotation=0,spinId,animation
+const rotor=disk.ownerSVGElement
+function rotate(s){
+ if(s.slot==null||spinId===s.id)return
+ spinId=s.id
+ const from=rotation
+ rotation=-18*s.slot
+ const end=rotation+1800
+ rotor.style.transform='rotate('+rotation+'deg)'
+ animation?.cancel()
+ if(!s.paid&&rotor.animate){
+ animation=rotor.animate([{transform:'rotate('+from+'deg)'},{transform:'rotate('+end+'deg)'}],{duration:5200,easing:'cubic-bezier(.333333,1,.666667,1)'})
+ animation.currentTime=Math.max(0,performance.now()-anchor+s.now-s.start)
+ }
+}
 function display(s){
+ rotate(s)
+ if(s.paid)animation?.cancel()
  state=s;me=s.players.find(p=>p.me)
  if(me){choice=me.x;input.value=me.amount}
+ const key=JSON.stringify([s.id,s.bank,s.history,s.players])
+ if(key===listKey)return
+ listKey=key
  $('Bank').textContent=s.bank+' очков'
  $('Num').textContent=initData?'№ '+s.id:'Локально'
  $('Count').textContent='Игроки · '+s.players.length
@@ -269,6 +317,11 @@ function display(s){
  $('Players').replaceChildren(...s.players.map(p=>{
  let r=document.createElement('div');r.className='entry';r.append(label(p.me?'Вы':p.name),label(p.amount),label('×'+p.x,colors[p.x]));return r
  }))
+}
+function safeDelay(){
+ if(!state||!online||state.paid)return 900
+ const remaining=state.start-state.now+anchor-performance.now()
+ return remaining>0?remaining+5:900
 }
 async function request(action='state'){
  if(busy||posting)return
@@ -284,15 +337,16 @@ async function request(action='state'){
  if(!online||state?.id!==s.id||action!=='state')error=s.error
  online=true;anchor=(performance.now()+t)/2;display(s)
  }catch{online=false;error='Нет связи. Переподключение…';$('Msg').textContent=error}
- finally{busy=false;next=performance.now()+(initData?750:100)}
+ finally{busy=false;next=performance.now()+(initData?Math.min(900,safeDelay()):200)}
 }
 function draw(){
  if(!state)return
  let elapsed=performance.now()-anchor+state.now-state.start
  let open=elapsed<0&&state.slot===null
- let x=slots[state.slot],progress=Math.max(0,Math.min(1,elapsed/5200))
- let angle=state.slot===null?0:(1800-state.slot*18)*(1-Math.pow(1-progress,3))
- disk.setAttribute('transform','rotate('+angle+')')
+ let x=slots[state.slot]
+ const key=[state.id,state.paid,open,open?Math.ceil(-elapsed/1000):0,x,choice,input.value,posting,online,error,me?.amount,state.bank].join('|')
+ if(key===uiKey)return
+ uiKey=key
  $('Phase').textContent=state.paid?'Выпало':open?'До старта':'Вращение'
  $('Value').textContent=state.paid?'×'+x:open?Math.ceil(-elapsed/1000)+' с':'✦'
  $('Value').style.color=state.paid?colors[x]:'#ffdf9a'
@@ -315,7 +369,7 @@ setInterval(()=>{
  if(!document.getElementById('wheel').classList.contains('active')||document.hidden)return
  if(performance.now()>next)request()
  draw()
-},33)
+},50)
 })();
 </script><section id="crash" class="page">
 <style>
