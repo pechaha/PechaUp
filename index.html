@@ -387,7 +387,7 @@ body:has(#crash.active) nav{z-index:5}
 <div class="hud"><span id="raceState" role="status">На старте</span><strong id="factor">1,00×</strong></div></div>
 <div class="panel"><div class="strip" style="margin:0"><b>Ставка</b><span class="gold" id="points"></span></div>
 <div class="money"><input id="amount" aria-label="Ставка в очках" inputmode="numeric" maxlength="6" value="25"><button id="half">½</button><button id="twice">×2</button><button id="allIn">Макс</button></div>
-<button id="accelerate" disabled>Подключение…</button><div id="warning" role="status" class="muted"></div></div>
+<button id="accelerate" disabled>Подключение…</button><div id="warning" role="status" class="muted"></div><div id="crashOdds" class="muted" style="margin-top:8px"></div></div>
 <div id="results"></div>
 <div class="strip"><b id="count">Игроки</b><span class="muted">без денег</span></div>
 <div class="player muted"><b>Игрок</b><span>Ставка</span><span>Вывод</span></div><div id="players"></div>
@@ -403,13 +403,15 @@ function run(s,now,random,user,b){
  if(!s.start||now>=s.stop+4000){
   if(s.start)s.history=[s.limit,...s.history].slice(0,5)
   s.id=(s.id||0)+1;s.start=now+8000;s.bets={}
-  s.limit=Math.min(3500,Math.floor(115/(1-random())))
-  s.stop=s.start+Math.ceil(Math.log(s.limit/100)*1000/.225)
+  s.limit=Math.max(100,Math.min(3500,Math.ceil(96/(1-random()))))
+  s.rate=.2025;s.rules=5
+  s.stop=s.start+Math.ceil(Math.log(s.limit/100)*1000/s.rate)
  }
+ const rate=s.rate??.225
  const phase=now<s.start?'wait':now<s.stop?'run':'end'
  let id=String(user.id),bet=s.bets[id],error=''
  s.balances[id]??=1000
- const currentX=phase==='end'?s.limit:phase==='wait'?100:Math.min(s.limit-1,Math.floor(Math.exp((now-s.start)*.000225)*100))
+ const currentX=phase==='end'?s.limit:phase==='wait'?100:Math.min(s.limit-1,Math.floor(Math.exp((now-s.start)*rate/1000)*100))
  if(b.action!=='state'){
   if(b.round!==s.id)error='Раунд сменился'
   else if(b.action==='bet'&&phase==='wait'&&!bet&&Number.isSafeInteger(b.amount)&&b.amount>=1&&b.amount<=Math.min(100000,s.balances[id])){
@@ -421,7 +423,7 @@ function run(s,now,random,user,b){
   }else if(b.action==='reset'&&!bet&&s.balances[id]===0)s.balances[id]=1000
   else error='Действие недоступно'
  }
- return {id:s.id,now,start:s.start,phase,currentX,limit:phase==='end'?s.limit:null,history:s.history,bank:s.balances[id],error,
+ return {id:s.id,now,start:s.start,rate,rules:s.rules??4,phase,currentX,limit:phase==='end'?s.limit:null,history:s.history,bank:s.balances[id],error,
  players:Object.entries(s.bets).map(([k,v])=>({...v,me:k===id}))}
 }
 const input=$('amount'),initData=window.Telegram?.WebApp?.initData,local={history:[],balances:{}}
@@ -454,7 +456,8 @@ let lastHud='',duration=160, panelKey='', lastMotion=-1
 function show(s){
  if(state?.id!==s.id){lastMotion=-1;$('warning').textContent=''}
  state=s;me=s.players.find(p=>p.me)
- $('liveTag').textContent=initData?'● LIVE v4 · № '+s.id:'Локально v4'
+ $('crashOdds').textContent=s.rules===5?'До 2× — 48% · до 5× — 19,2% · до 10× — 9,6%. Возможен обрыв на 1,00×. Вывод фиксируется при получении запроса сервером.':'Прежние условия · до 2× — 57,21%'
+ $('liveTag').textContent=initData?'● LIVE v5 · № '+s.id:'Локально v5'
  const key=JSON.stringify([s.id,s.phase,s.bank,s.history,s.players])
  if(key===panelKey)return
  panelKey=key
@@ -476,7 +479,7 @@ async function request(action='state'){
  if(read)reading=true;else {pending=true;lastHud='';go.disabled=true}
  const id=++seq,t0=performance.now()
  requestStart=t0
- const b={initData,action,amount:Number(input.value),round:state?.id}
+ const b={initData,action,rateAware:true,amount:Number(input.value),round:state?.id}
  try{
  let s
  if(!initData)s=run(local,Date.now(),Math.random,{id:1,first_name:'Вы'},b)
@@ -522,7 +525,7 @@ function tick(){
  shownMs=fromMs+(confirmedMs-fromMs)*progress
  // The scenery can move continuously. Only confirmed time drives the payout display.
  const elapsed=over?Math.max(lastMotion,0):Math.max(0,now-state.start)/1000
- let x=over?state.limit:Math.min(state.currentX??3499,Math.floor(Math.exp(Math.min(shownMs,confirmedMs)*.000225)*100))
+ let x=over?state.limit:Math.min(state.currentX??3499,Math.floor(Math.exp(Math.min(shownMs,confirmedMs)*(state.rate??.225)/1000)*100))
  if(elapsed!==lastMotion){
  lastMotion=elapsed
  let d=elapsed*65+elapsed*elapsed*48
