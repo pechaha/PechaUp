@@ -823,19 +823,50 @@ async function task(fn){
 $('giftReload').onclick=()=>task(load)
 window.enterShop=()=>{closeTopup();openPage('giftshop');task(load)}
 })();
-</script><section id="profile" class="page"><h1>Профиль</h1><div class="card"><div class="row"><img id="avatar" hidden alt="Аватар"><div><b id="username">Гость</b><p id="handle" class="muted">Открой через Telegram</p></div></div><p id="authStatus" class="muted"></p><div style="padding:14px 0"><b>TON Кошелёк</b><p class="muted" role="status" id="tonStatus">Подключение к TON Connect…</p><div id="tonWallet"></div></div><button class="primary topup" onclick="openTopup()">Пополнить баланс</button><button class="primary" id="wdOpen" style="margin-bottom:14px;background:#293752;color:white">Вывести USDT</button>
-<section id="wd" hidden style="padding:14px;background:#101826;border-radius:18px;margin-bottom:16px">
+</script><section class="page" id="admin">
+<style>#admin{padding-bottom:90px}#admin .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#admin .stats div{padding:14px;background:#1a293e;border-radius:16px;color:#bfcee6;font-size:13px}#admin strong{display:block;color:#81f1cd;font-size:22px}#admin #wd article{padding:16px;background:#18253b;border-radius:16px;margin:10px 0}#admin #wd button[data-action=approve],#admin #wd button[data-action=paid]{background:#65e8c2;color:#051f21}#admin #wd button[data-action=reject]{color:#ffabb6}#admin #wd input,#admin #wd select{width:100%}#admin [hidden],#profile [hidden]{display:none!important}</style>
+<button class="secondary" onclick="openPage('profile')">‹ Профиль</button><h2>Заявки на вывод</h2>
+<div id="wdHost"></div></section><section id="profile" class="page"><h1>Профиль</h1><div class="card"><div class="row"><img id="avatar" hidden alt="Аватар"><div><b id="username">Гость</b><p id="handle" class="muted">Открой через Telegram</p></div></div><p id="authStatus" class="muted"></p><div style="padding:14px 0"><b>TON Кошелёк</b><p class="muted" role="status" id="tonStatus">Подключение к TON Connect…</p><div id="tonWallet"></div></div><button class="primary topup" onclick="openTopup()">Пополнить баланс</button><button class="primary" id="wdOpen" style="margin-bottom:14px;background:#293752;color:white">Вывести USDT</button>
+<button hidden class="primary" id="wdAdmin" style="background:#83e8d4;color:#071d2b;margin-bottom:12px">Админ-панель</button><div id="wdHome"></div><section id="wd" hidden style="padding:14px;background:#101826;border-radius:18px;margin-bottom:16px">
 <style>#wd :is(input,select,button){border:1px solid #42516a;border-radius:12px;padding:12px;color:white;background:#202e47;font-size:16px;margin:5px 0;max-width:100%}#wd input,#wd select{width:100%;box-sizing:border-box}#wd button{margin-right:5px}#wd button:disabled{opacity:.5}#wd article{border-top:1px solid #39465f;padding:12px 0;overflow-wrap:anywhere}#wd p{line-height:1.45}</style>
-<b id="wdSum"></b>
+<div id="wdTools" hidden><div class="stats"><div>На проверке<strong id="wdWait"></strong></div><div>К переводу<strong id="wdDue"></strong></div></div>
+<select id="wdFilter" aria-label="Статус"><option value="active">Активные</option><option value="pending">На проверке</option><option value="approved">К переводу</option><option value="paid">Выплачены</option><option value="rejected">Отклонены</option><option value="all">Все заявки</option></select>
+<input type="search" inputmode="numeric" id="wdSearch" placeholder="Поиск по Telegram ID"><small>До 100 заявок, активные в начале</small></div><div id="wdPersonal"><b id="wdSum"></b>
 <p class="muted">Только подтверждённые пополнения USDT. Получатель — твой Telegram ID. Одна активная заявка. Сумма резервируется до выплаты или отказа.</p>
 <select aria-label="Способ вывода" id="wdMethod"><option>CryptoBot</option><option>xRocket</option></select>
 <input id="wdAmount" aria-label="Сумма USDT" inputmode="decimal" placeholder="Сумма в USDT">
-<button id="wdSend" disabled>Подать заявку</button><button id="wdRefresh">Обновить</button>
+<button id="wdSend" disabled>Подать заявку</button></div><button id="wdRefresh">Обновить</button>
 <p id="wdNote" role="status"></p><h3 id="wdTitle"></h3><div id="wdList"></div></section>
 <script>
 (()=>{
 const $=k=>document.getElementById('wd'+k)
-let busy=false,uid
+let busy=false,uid,adminView=false
+function filter(){
+ let n=0
+ for(const row of $('List').children){
+ const f=$('Filter').value,k=row.dataset.state
+ row.hidden=adminView&&(!row.dataset.uid.includes($('Search').value.trim())||!(f==='all'||f===k||f==='active'&&['pending','approved'].includes(k)))
+ if(!row.hidden)n++
+ }
+ $('Title').textContent=adminView?'Заявки · '+n:'Мои заявки'
+}
+$('Search').oninput=$('Filter').onchange=filter
+function panel(flag){
+ if(busy)return
+ adminView=flag
+ $(flag?'Host':'Home').append($(''))
+ $('Tools').hidden=!flag;$('Personal').hidden=flag;$('').hidden=false
+ $('List').replaceChildren();$('Title').textContent=''
+ if(flag)openPage('admin')
+ call()
+}
+$('Admin').onclick=()=>panel(true)
+window.addEventListener('load',()=>{
+ const t=window.Telegram?.WebApp?.initDataUnsafe
+ if(String(t?.user?.id)!=='7606068858')return
+ $('Admin').hidden=false
+ if(t.start_param==='admin'||new URLSearchParams(location.search).get('tgWebAppStartParam')==='admin')panel(true)
+})
 const status={pending:'На проверке',approved:'Одобрено · ожидает перевода',paid:'Выплачено',rejected:'Отклонено'}
 async function call(action='list',args={}){
  if(busy)return
@@ -847,37 +878,45 @@ async function call(action='list',args={}){
  const d=await res.json()
  if(d.error)throw Error(d.error)
  if(!res.ok)throw Error()
+ if(adminView&&!d.admin)throw Error('Нет доступа')
  uid=d.uid
+ $('Admin').hidden=!d.admin
+ for(const [key,state] of [['Wait','pending'],['Due','approved']]){
+ const rows=d.items.filter(i=>i.status===state)
+ $(key).textContent=rows.length+' · '+rows.reduce((a,i)=>a+Number(i.amount),0).toFixed(2)+' USDT'
+ }
  $('Sum').textContent='Доступно '+Number(d.balance).toFixed(2)+' USDT · ID '+uid
  ++cryptoRequest;showCryptoBalance(d.balance)
  $('Title').textContent=d.admin?'Управление выплатами':'Мои заявки'
  $('Send').disabled=!d.enabled||d.items.some(i=>i.uid===uid&&['pending','approved'].includes(i.status))
- $('Note').textContent=!d.enabled?'Приём закрыт':action==='request'?'Заявка отправлена':d.admin?'Одобрение не переводит деньги. Переведи вручную и укажи номер операции.':''
+ $('Note').textContent=!d.enabled?'Приём закрыт':action==='request'?'Заявка отправлена':adminView?'Одобрение не переводит деньги. Переведи вручную и укажи номер операции.':''
  $('List').replaceChildren()
  for(const i of d.items){
- const row=document.createElement('article')
+ if(!adminView&&i.uid!==uid)continue
+ const row=document.createElement('article');row.dataset.uid=i.uid;row.dataset.state=i.status
  row.textContent=i.amount+' USDT · '+i.method+' · '+status[i.status]
  const p=document.createElement('p');p.textContent='Telegram ID '+i.uid+' · '+new Date(i.created).toLocaleString('ru-RU');row.append(p)
  function button(label,key){
- const b=document.createElement('button');b.textContent=label
+ const b=document.createElement('button');b.textContent=label;b.dataset.action=key
  b.onclick=()=>{
  const reference=key==='paid'?prompt('Номер выполненного перевода')?.trim():undefined
  if(key==='paid'&&!reference)return
  if(confirm(label+' · '+i.amount+' USDT · '+i.method+' · ID '+i.uid+'?'))call(key,{id:i.id,reference})
  };row.append(b)
  }
- if(d.admin&&uid!==i.uid){
+ if(adminView&&d.admin&&uid!==i.uid){
  if(i.status==='pending')button('Одобрить','approve')
  if(i.status==='approved')button('Отметить выплату','paid')
  if(['pending','approved'].includes(i.status))button('Отклонить и вернуть резерв','reject')
  }
  $('List').append(row)
  }
- if(!d.items.length)$('List').textContent='Заявок пока нет'
+ filter()
+ if(!$('List').children.length)$('List').textContent='Заявок пока нет'
  }catch(e){$('Note').textContent=e.name==='Error'&&e.message?e.message:'Обнови список для проверки статуса'}
  finally{busy=false;$('').inert=false}
 }
-$('Open').onclick=()=>{ $('').hidden=!$('').hidden;if(!$('').hidden)call() }
+$('Open').onclick=()=>{ if(!adminView&&!$('').hidden)$('').hidden=true;else panel(false) }
 $('Refresh').onclick=()=>call()
 $('Send').onclick=()=>{
  const amount=$('Amount').value.trim().replace(',','.'),method=$('Method').value
