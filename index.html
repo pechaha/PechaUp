@@ -429,7 +429,20 @@ let state,me,anchor=0,pending=false,reading=false,next=0,seq=0,applied=0
 const fmt=x=>(x/100).toFixed(2).replace('.',',')+'×'
 function list(root,items){root.replaceChildren(...items)}
 function label(tag,str){let el=document.createElement(tag);el.textContent=str;return el}
+let synced=false, lastSync=0
+function invalidate(){
+ synced=false
+ applied=++seq
+ next=0
+ go.disabled=true
+ go.textContent='Синхронизация…'
+ $('raceState').textContent='Обновление…'
+ $('factor').textContent='—'
+}
+document.addEventListener('visibilitychange',invalidate)
+window.addEventListener('pageshow',invalidate)
 function show(s){
+ if(state?.id!==s.id)$('warning').textContent=''
  state=s;me=s.players.find(p=>p.me)
  $('liveTag').textContent=initData?'●  LIVE · № '+s.id:'Локально'
  $('points').textContent=s.bank+' очков'
@@ -447,7 +460,7 @@ function show(s){
 async function request(action='state'){
  const read=action==='state'
  if(pending||read&&reading)return
- if(read)reading=true;else pending=true
+ if(read)reading=true;else {pending=true;go.disabled=true}
  const id=++seq,t0=performance.now()
  const b={initData,action,amount:Number(input.value),round:state?.id}
  try{
@@ -459,16 +472,30 @@ async function request(action='state'){
  s=await r.json()
  }
  if(id<applied)return
- applied=id;anchor=performance.now()-(performance.now()-t0)/2;show(s)
+ const received=performance.now()
+ if(state && (s.id<state.id || (s.id===state.id && s.now<state.now)))return
+ const previous=synced&&state?.id===s.id?state.now+received-anchor:s.now
+ applied=id
+ anchor=received-Math.max(previous-s.now,Math.min(250,(received-t0)/2))
+ lastSync=received
+ synced=true
+ show(s)
  if(!read||!s.error&&$('warning').dataset.offline)$('warning').textContent=s.error||''
  delete $('warning').dataset.offline
- }catch(e){if(id>=applied){$('warning').textContent=e.message;$('warning').dataset.offline='1';go.disabled=true;$('liveTag').textContent='Нет связи'}}
- finally{if(read)reading=false;else pending=false;next=performance.now()+(initData?700:120)}
+ }catch(e){if(id>=applied){synced=false;go.textContent='Нет связи';$('factor').textContent='—';$('warning').textContent=e.message;$('warning').dataset.offline='1';go.disabled=true;$('liveTag').textContent='Нет связи'}}
+ finally{if(read)reading=false;else pending=false;next=id<applied?0:performance.now()+(initData?(state?.phase!=='end'&&me&&!me.out?350:700):100)}
 }
 for(const [id,k] of [['half',.5],['twice',2],['allIn',0]])$(id).onclick=()=>input.value=Math.max(1,Math.min(state?.bank||1,100000,k?Math.floor(Number(input.value)*k):Infinity))
 input.oninput=()=>input.value=input.value.replace(/[^0-9]/g,'')
 function tick(){
- if(!state)return
+ if(!state||!synced)return
+ if(performance.now()-lastSync>1800){
+ go.disabled=true
+ go.textContent='Синхронизация…'
+ $('factor').textContent='—'
+ $('raceState').textContent='Обновление…'
+ return
+ }
  let now=state.now+performance.now()-anchor,wait=now<state.start,over=state.phase==='end'
  let elapsed=over?Math.log(state.limit/100)/.225:Math.max(0,now-state.start)/1000
  let x=over?state.limit:Math.min(3500,Math.floor(Math.exp(elapsed*.225)*100))
@@ -482,19 +509,23 @@ function tick(){
  $('factor').textContent=wait?Math.ceil((state.start-now)/1000)+' с':fmt(x)
  $('raceState').textContent=over?'Краш':wait?'До старта':'Разгон'
  const take=me&&!me.out&&!wait&&!over,reset=!me&&!state.bank
- const valid=Number(input.value)>0&&Number(input.value)<=Math.min(state.bank,100000)
+ const valid=Number.isSafeInteger(Number(input.value))&&Number(input.value)>0&&Number(input.value)<=Math.min(state.bank,100000)
  go.disabled=pending||!!$('warning').dataset.offline||!(take||reset||wait&&!me&&valid)
  go.classList.toggle('running',!!take)
  go.textContent=pending?'Подтверждение…':me?.out?'Забрано · '+Math.floor(me.amount*me.out/100):take?'Забрать · '+Math.floor(me.amount*x/100):reset?'Вернуть 1 000 очков':over||!wait?'Следующий раунд':me?'Ставка принята':valid?'Поставить · '+input.value:'Проверь сумму'
  go.dataset.action=take?'take':reset?'reset':'bet'
  for(const el of [input,$('half'),$('twice'),$('allIn')])el.disabled=!!me||pending
 }
-go.onclick=()=>{tick();if(!go.disabled)request(go.dataset.action)}
+go.onclick=()=>{
+ const action=go.dataset.action,round=state?.id
+ tick()
+ if(!go.disabled&&action===go.dataset.action&&round===state?.id)request(action)
+}
 function loop(){
  if($('crash').classList.contains('active')&&!document.hidden){
  if(performance.now()>=next)request()
  tick()
- }
+ }else if(synced||!go.disabled)invalidate()
  requestAnimationFrame(loop)
 }
 loop()
