@@ -361,7 +361,7 @@ body:has(#crash.active) nav{z-index:5}
 </defs>
 <path fill="url(#sky)" d="M0 0H400V320H0Z"/>
 <circle cx="298" cy="148" r="36" fill="#ffcc8a"/>
-<path d="M0 0H400V215H0Z" fill="url(#blocks)"/>
+<path id="cityLayer" d="M0 0H880V215H0Z" fill="url(#blocks)"/>
 <path fill="#191a26" d="M0 203H400V320H0Z"/>
 <path stroke="#967866" stroke-width="4" d="M0 207H400M0 219H400"/>
 <path stroke="#070912" stroke-width="9" stroke-dasharray="6 76" d="M0 214H400" id="rail"/>
@@ -437,7 +437,7 @@ function pollDelay(){
  if(!initData)return 60
  if(!synced||state.phase==='end')return 700
  if(state.start-state.now>1000)return 500
- return Math.max(70,(me&&!me.out?160:240)-(performance.now()-requestStart))
+ return Math.max(25,(me&&!me.out?160:240)-(performance.now()-requestStart))
 }
 let requestStart=0
 function invalidate(){
@@ -452,12 +452,12 @@ function invalidate(){
 }
 document.addEventListener('visibilitychange',invalidate)
 window.addEventListener('pageshow',invalidate)
-let lastHud='',duration=160, panelKey='', lastMotion=-1
+let lastHud='',lastCity=-1,duration=160, panelKey='', lastMotion=-1
 function show(s){
  if(state?.id!==s.id){lastMotion=-1;$('warning').textContent=''}
  state=s;me=s.players.find(p=>p.me)
  $('crashOdds').textContent=s.rules===6?'Теоретический RTP 91% до округления. До 2× — 45,5% · до 5× — 18,2% · до 10× — 9,1%. Обрыв на 1,00× — 9%. Вывод фиксируется при получении запроса сервером.':s.rules===5?'До 2× — 48% · до 5× — 19,2% · до 10× — 9,6%. Возможен обрыв на 1,00×. Вывод фиксируется при получении запроса сервером.':'Прежние условия · до 2× — 57,21%'
- $('liveTag').textContent=initData?'● LIVE v6 · № '+s.id:'Локально v6'
+ $('liveTag').textContent=initData?'● LIVE v7 · № '+s.id:'Локально v7'
  const key=JSON.stringify([s.id,s.phase,s.bank,s.history,s.players])
  if(key===panelKey)return
  panelKey=key
@@ -497,8 +497,8 @@ async function request(action='state'){
  const confirmed=Math.max(0,s.now-s.start)
  const same=synced&&state?.id===s.id
  const interval=received-lastSync
- duration=same&&state.phase==='run'?Math.min(360,Math.max(55,interval)):initData?160:65
- fromMs=shownMs=same?Math.max(shownMs,confirmed-400):confirmed
+ duration=same&&state.phase==='run'?Math.min(650,Math.max(55,interval)):initData?160:65
+ fromMs=shownMs=same?Math.max(shownMs,confirmed-650):confirmed
  lastSync=received
  synced=true
  show(s)
@@ -529,7 +529,11 @@ function tick(){
  if(elapsed!==lastMotion){
  lastMotion=elapsed
  let d=elapsed*65+elapsed*elapsed*48
- $('blocks').setAttribute('patternTransform','translate('+(-d*.085%480)+' 0)')
+ const city=Math.floor(d*.085)%480
+ if(city!==lastCity){
+  lastCity=city
+  $('cityLayer').setAttribute('transform','translate('+(-city)+' 0)')
+ }
  $('roadmarks').setAttribute('stroke-dashoffset',d%132)
  $('rail').setAttribute('stroke-dashoffset',d*.54%82)
  $('benz').setAttribute('transform','translate('+(24+96*(1-Math.exp(-elapsed*.24)))+' 164) scale(.86)')
@@ -556,7 +560,7 @@ go.onclick=()=>{
 }
 function loop(){
  if($('crash').classList.contains('active')&&!document.hidden){
- if(performance.now()>=next)request()
+ if(!reading&&!pending&&performance.now()>=next)request()
  tick()
  }else if(synced||!go.disabled)invalidate()
  requestAnimationFrame(loop)
