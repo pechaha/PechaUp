@@ -409,21 +409,21 @@ function run(s,now,random,user,b){
  const phase=now<s.start?'wait':now<s.stop?'run':'end'
  let id=String(user.id),bet=s.bets[id],error=''
  s.balances[id]??=1000
+ const currentX=phase==='end'?s.limit:phase==='wait'?100:Math.min(s.limit-1,Math.floor(Math.exp((now-s.start)*.000225)*100))
  if(b.action!=='state'){
   if(b.round!==s.id)error='Раунд сменился'
   else if(b.action==='bet'&&phase==='wait'&&!bet&&Number.isSafeInteger(b.amount)&&b.amount>=1&&b.amount<=Math.min(100000,s.balances[id])){
    s.balances[id]-=b.amount
    s.bets[id]={name:String(user.first_name||'Игрок').slice(0,22),amount:b.amount,out:0}
   }else if(b.action==='take'&&phase==='run'&&bet&&!bet.out){
-   bet.out=Math.min(s.limit-1,Math.floor(Math.exp((now-s.start)*.000225)*100))
+   bet.out=currentX
    s.balances[id]+=Math.floor(bet.amount*bet.out/100)
   }else if(b.action==='reset'&&!bet&&s.balances[id]===0)s.balances[id]=1000
   else error='Действие недоступно'
  }
- return {id:s.id,now,start:s.start,phase,limit:phase==='end'?s.limit:null,history:s.history,bank:s.balances[id],error,
+ return {id:s.id,now,start:s.start,phase,currentX,limit:phase==='end'?s.limit:null,history:s.history,bank:s.balances[id],error,
  players:Object.entries(s.bets).map(([k,v])=>({...v,me:k===id}))}
 }
-
 const input=$('amount'),initData=window.Telegram?.WebApp?.initData,local={history:[],balances:{}}
 let state,me,anchor=0,pending=false,reading=false,next=0,seq=0,applied=0
 const fmt=x=>(x/100).toFixed(2).replace('.',',')+'×'
@@ -452,7 +452,7 @@ window.addEventListener('pageshow',invalidate)
 function show(s){
  if(state?.id!==s.id)$('warning').textContent=''
  state=s;me=s.players.find(p=>p.me)
- $('liveTag').textContent=initData?'●  LIVE · № '+s.id:'Локально'
+ $('liveTag').textContent=initData?'● LIVE v3 · № '+s.id:'Локально v3'
  $('points').textContent=s.bank+' очков'
  $('count').textContent='Игроки · '+s.players.length
  list($('results'),s.history.map(x=>label('span',fmt(x))))
@@ -512,7 +512,7 @@ function tick(){
  const progress=Math.min(1,(performance.now()-lastSync)/120)
  shownMs=fromMs+(confirmedMs-fromMs)*progress
  let elapsed=over?Math.log(state.limit/100)/.225:shownMs/1000
- let x=over?state.limit:Math.min(3500,Math.floor(Math.exp(elapsed*.225)*100))
+ let x=over?state.limit:state.currentX??Math.min(3499,Math.floor(Math.exp(confirmedMs*.000225)*100))
  let d=elapsed*65+elapsed*elapsed*48
  $('blocks').setAttribute('patternTransform','translate('+(-d*.085%480)+' 0)')
  $('roadmarks').setAttribute('stroke-dashoffset',d%132)
