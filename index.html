@@ -439,6 +439,7 @@ function pollDelay(){
 }
 let requestStart=0
 function invalidate(){
+ lastHud=''
  synced=false
  applied=++seq
  next=0
@@ -449,10 +450,14 @@ function invalidate(){
 }
 document.addEventListener('visibilitychange',invalidate)
 window.addEventListener('pageshow',invalidate)
+let lastHud='',duration=160, panelKey='', lastMotion=-1
 function show(s){
- if(state?.id!==s.id)$('warning').textContent=''
+ if(state?.id!==s.id){lastMotion=-1;$('warning').textContent=''}
  state=s;me=s.players.find(p=>p.me)
- $('liveTag').textContent=initData?'● LIVE v3 · № '+s.id:'Локально v3'
+ $('liveTag').textContent=initData?'● LIVE v4 · № '+s.id:'Локально v4'
+ const key=JSON.stringify([s.id,s.phase,s.bank,s.history,s.players])
+ if(key===panelKey)return
+ panelKey=key
  $('points').textContent=s.bank+' очков'
  $('count').textContent='Игроки · '+s.players.length
  list($('results'),s.history.map(x=>label('span',fmt(x))))
@@ -468,7 +473,7 @@ function show(s){
 async function request(action='state'){
  const read=action==='state'
  if(pending||read&&reading)return
- if(read)reading=true;else {pending=true;go.disabled=true}
+ if(read)reading=true;else {pending=true;lastHud='';go.disabled=true}
  const id=++seq,t0=performance.now()
  requestStart=t0
  const b={initData,action,amount:Number(input.value),round:state?.id}
@@ -487,13 +492,16 @@ async function request(action='state'){
  applied=id
  anchor=received-Math.max(previous-s.now,Math.min(250,(received-t0)/2))
  const confirmed=Math.max(0,s.now-s.start)
- fromMs=shownMs=synced&&state?.id===s.id?Math.max(shownMs,confirmed-300):confirmed
+ const same=synced&&state?.id===s.id
+ const interval=received-lastSync
+ duration=same&&state.phase==='run'?Math.min(360,Math.max(55,interval)):initData?160:65
+ fromMs=shownMs=same?Math.max(shownMs,confirmed-400):confirmed
  lastSync=received
  synced=true
  show(s)
  if(!read||!s.error&&$('warning').dataset.offline)$('warning').textContent=s.error||''
  delete $('warning').dataset.offline
- }catch(e){if(id>=applied){synced=false;go.textContent='Нет связи';$('factor').textContent='—';$('warning').textContent=e.message;$('warning').dataset.offline='1';go.disabled=true;$('liveTag').textContent='Нет связи'}}
+ }catch(e){if(id>=applied){synced=false;lastHud='';go.textContent='Нет связи';$('factor').textContent='—';$('warning').textContent=e.message;$('warning').dataset.offline='1';go.disabled=true;$('liveTag').textContent='Нет связи'}}
  finally{if(read)reading=false;else pending=false;next=id<applied?0:performance.now()+pollDelay()}
 }
 for(const [id,k] of [['half',.5],['twice',2],['allIn',0]])$(id).onclick=()=>input.value=Math.max(1,Math.min(state?.bank||1,100000,k?Math.floor(Number(input.value)*k):Infinity))
@@ -501,6 +509,7 @@ input.oninput=()=>input.value=input.value.replace(/[^0-9]/g,'')
 function tick(){
  if(!state||!synced)return
  if(performance.now()-lastSync>1800){
+ lastHud=''
  go.disabled=true
  go.textContent='Синхронизация…'
  $('factor').textContent='—'
@@ -509,16 +518,23 @@ function tick(){
  }
  let now=state.now+performance.now()-anchor,wait=now<state.start,over=state.phase==='end'
  const confirmedMs=Math.max(0,state.now-state.start)
- const progress=Math.min(1,(performance.now()-lastSync)/120)
+ const progress=Math.min(1,(performance.now()-lastSync)/duration)
  shownMs=fromMs+(confirmedMs-fromMs)*progress
- let elapsed=over?Math.log(state.limit/100)/.225:shownMs/1000
- let x=over?state.limit:state.currentX??Math.min(3499,Math.floor(Math.exp(confirmedMs*.000225)*100))
+ // The scenery can move continuously. Only confirmed time drives the payout display.
+ const elapsed=over?Math.max(lastMotion,0):Math.max(0,now-state.start)/1000
+ let x=over?state.limit:Math.min(state.currentX??3499,Math.floor(Math.exp(Math.min(shownMs,confirmedMs)*.000225)*100))
+ if(elapsed!==lastMotion){
+ lastMotion=elapsed
  let d=elapsed*65+elapsed*elapsed*48
  $('blocks').setAttribute('patternTransform','translate('+(-d*.085%480)+' 0)')
  $('roadmarks').setAttribute('stroke-dashoffset',d%132)
  $('rail').setAttribute('stroke-dashoffset',d*.54%82)
  $('benz').setAttribute('transform','translate('+(24+96*(1-Math.exp(-elapsed*.24)))+' 164) scale(.86)')
  for(let id of ['frontTire','backTire'])$(id).setAttribute('transform','rotate('+d*2.9%360+')')
+ }
+ const hud=[wait?Math.ceil((state.start-now)/1000):x,wait,over,pending,me?.out,me?.amount,state.bank,input.value,state.id,synced].join('|')
+ if(hud===lastHud&&!$('warning').dataset.offline)return
+ lastHud=hud
  $('factor').style.color=over?'#ff846e':'white'
  $('factor').textContent=wait?Math.ceil((state.start-now)/1000)+' с':fmt(x)
  $('raceState').textContent=over?'Краш':wait?'До старта':'Разгон'
