@@ -451,7 +451,7 @@ function run(s,now,random,user,b){
  players:Object.entries(s.bets).map(([k,v])=>({...v,me:k===id}))}
 }
 const input=$('amount'),initData=window.Telegram?.WebApp?.initData,local={history:[],balances:{}}
-let state,me,channel,active=false,epoch=0,mode='',next=0,retry=0,reading=false,pending=false
+let pendingText='',state,me,channel,active=false,epoch=0,mode='',next=0,retry=0,reading=false,pending=false
 let received=-Infinity,started=0,shown=0,road=0,lastMotion=-1,lastCity=-1,lastHud='',panelKey='',confirmed=0
 const url='https://djcfofmvswjdjhmdsvwq.supabase.co/functions/v1/e63-live'
 const clock=()=>performance.now()
@@ -463,7 +463,7 @@ function show(s){
  if(state?.id!==s.id){lastMotion=-1;$('warning').textContent=''}
  state=s;me=s.players.find(p=>p.me)
  $('crashOdds').textContent=s.rules===6?'Теоретический RTP 91% до округления. До 2× — 45,5% · до 5× — 18,2% · до 10× — 9,1%. Обрыв на 1,00× — 9%. Вывод фиксируется при получении запроса сервером.':s.rules===5?'До 2× — 48% · до 5× — 19,2% · до 10× — 9,6%. Возможен обрыв на 1,00×. Вывод фиксируется при получении запроса сервером.':'Прежние условия · до 2× — 57,21%'
- $('liveTag').textContent=initData?'● '+(mode==='ws'?'LIVE':'HTTPS')+' v8 · № '+s.id:'Локально v8'
+ $('liveTag').textContent=initData?'● '+(mode==='ws'?'LIVE':'HTTPS')+' v9 · № '+s.id:'Локально v9'
  const key=JSON.stringify([s.id,s.phase,s.bank,s.history,s.players])
  if(key===panelKey)return
  panelKey=key
@@ -512,6 +512,7 @@ function accept(s,ack=false){
  if(s.players)show(s)
  else if(state.phase!==s.phase)show({...state,...s})
  else state.now=s.now
+ if(ack)render(t,0)
 }
 function fallback(){
  if(!active)return
@@ -607,7 +608,7 @@ function render(t,dt){
  const valid=Number.isSafeInteger(Number(input.value))&&Number(input.value)>0&&Number(input.value)<=Math.min(state.bank,100000)
  go.disabled=pending||!(take||reset||wait&&!me&&valid)
  go.classList.toggle('running',!!take)
- go.textContent=pending?'Подтверждение…':me?.out?'Забрано · '+Math.floor(me.amount*me.out/100):take?'Забрать · '+Math.floor(me.amount*x/100):reset?'Вернуть 1 000 очков':over||!wait?'Следующий раунд':me?'Ставка принята':valid?'Поставить · '+input.value:'Проверь сумму'
+ go.textContent=pending?pendingText:me?.out?'Забрано · '+Math.floor(me.amount*me.out/100):take?'Забрать · '+Math.floor(me.amount*x/100):reset?'Вернуть 1 000 очков':over||!wait?'Следующий раунд':me?'Ставка принята':valid?'Поставить · '+input.value:'Проверь сумму'
  go.dataset.action=take?'take':reset?'reset':'bet'
  for(const el of [input,$('half'),$('twice'),$('allIn')])el.disabled=!!me||pending
 }
@@ -616,7 +617,10 @@ go.onclick=()=>{
  const t=clock()
  if(go.disabled||pending||!active||t-received>1450)return
  const command={round:state.id,action:go.dataset.action,amount:Number(input.value)}
+ pendingText=command.action==='take'?'Забираем…':command.action==='bet'?'Ставим…':'Обновляем…'
  pending=true;started=t;go.disabled=true;lastHud=''
+ go.textContent=pendingText
+ $('warning').textContent=''
  if(mode==='local')offline(command)
  else if(mode==='http')http(command)
  else try{
